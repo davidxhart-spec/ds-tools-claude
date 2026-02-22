@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DS Tools">
+<title>DecentSampler Tools</title>
+<style>
+/* System fonts — no network required, works offline on iOS */
+
+:root {
+  --bg:      #0f0f1a;
+  --mid:     #1e1e30;
+  --card:    #252538;
+  --border:  #35355a;
+  --accent:  #00c896;
+  --gold:    #e2b924;
+  --white:   #eeeef8;
+  --sub:     #8888aa;
+  --danger:  #ff5566;
+  --radius:  14px;
+  --font-ui: -apple-system, 'SF Pro Display', BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, 'Courier New', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--white);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.5;
+  overscroll-behavior: none;
+}
+
+/* ── App shell ── */
+#app {
+  max-width: 680px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+}
+
+/* ── Header ── */
+header {
+  padding: 20px 0 0;
+  text-align: center;
+}
+.logo {
+  font-family: var(--font-ui);
+  font-size: clamp(22px, 5vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background: linear-gradient(135deg, var(--accent) 0%, #00ffcc 50%, var(--gold) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.logo-sub {
+  font-size: 11px;
+  color: var(--sub);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* ── Tab bar ── */
+.tab-bar {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0 0;
+  background: var(--mid);
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.tab-btn {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sub);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn.active {
+  background: var(--card);
+  color: var(--white);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+}
+.tab-btn.preset.active { color: var(--accent); }
+.tab-btn.synth.active  { color: #aa44ff; }
+.tab-btn.renamer.active { color: var(--gold); }
+
+/* ── Main content ── */
+main { flex: 1; padding: 16px 0 32px; }
+
+/* ── Wizard ── */
+.wizard { display: flex; flex-direction: column; gap: 0; }
+
+/* Step indicator */
+.steps-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 20px;
+}
+.step-dot {
+  flex: 1;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--border);
+  transition: background 0.3s;
+}
+.step-dot.done  { background: var(--accent); }
+.step-dot.active { background: var(--accent); opacity: 0.5; }
+.step-dot.renamer.done { background: var(--gold); }
+.step-dot.renamer.active { background: var(--gold); opacity: 0.5; }
+
+.step-label {
+  font-size: 11px;
+  color: var(--sub);
+  text-align: right;
+  margin-bottom: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ── Cards ── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 12px;
+}
+.card-title {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sub);
+  margin-bottom: 12px;
+}
+
+/* ── Option list ── */
+.option-list { display: flex; flex-direction: column; gap: 6px; }
+.option-item {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--mid);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.option-item:active { transform: scale(0.98); }
+.option-item.selected {
+  border-color: var(--accent);
+  background: rgba(0,200,150,0.08);
+}
+.option-item.selected.gold { border-color: var(--gold); background: rgba(226,185,36,0.08); }
+.option-check {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.option-item.selected .option-check {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.option-item.selected.gold .option-check {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+.option-check svg { display: none; }
+.option-item.selected .option-check svg { display: block; }
+.option-text { flex: 1; }
+.option-name {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--white);
+}
+.option-desc { font-size: 11px; color: var(--sub); margin-top: 1px; }
+
+/* ── Form fields ── */
+.field { margin-bottom: 14px; }
+.field-label {
+  font-size: 11px;
+  color: var(--sub);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: block;
+}
+.field input, .field select {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--mid);
+  color: var(--white);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.field.gold input:focus, .field.gold select:focus { border-color: var(--gold); }
+.field select option { background: var(--mid); }
+
+/* ── File drop zone ── */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 28px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--mid);
+  -webkit-tap-highlight-color: transparent;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--accent);
+  background: rgba(0,200,150,0.05);
+}
+.drop-zone.gold:hover, .drop-zone.gold.drag-over {
+  border-color: var(--gold);
+  background: rgba(226,185,36,0.05);
+}
+.drop-zone.has-files {
+  border-style: solid;
+  border-color: var(--accent);
+  background: rgba(0,200,150,0.06);
+}
+.drop-zone.gold.has-files { border-color: var(--gold); background: rgba(226,185,36,0.06); }
+.drop-icon { font-size: 32px; margin-bottom: 8px; }
+.drop-title {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.drop-sub { font-size: 12px; color: var(--sub); }
+.file-count {
+  font-family: var(--font-ui);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.file-count.gold { color: var(--gold); }
+
+/* ── Colour swatches ── */
+.swatch-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.swatch {
+  flex: 1;
+  min-width: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.swatch-color {
+  width: 100%;
+  height: 36px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  transition: all 0.15s;
+}
+.swatch.selected .swatch-color {
+  border-color: var(--white);
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.3);
+  transform: scale(1.06);
+}
+.swatch-name {
+  font-size: 10px;
+  color: var(--sub);
+  text-align: center;
+  line-height: 1.2;
+}
+.swatch.selected .swatch-name { color: var(--white); }
+
+/* ── Segmented control ── */
+.seg-ctrl {
+  display: flex;
+  background: var(--mid);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 3px;
+  gap: 3px;
+}
+.seg-btn {
+  flex: 1;
+  padding: 8px 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sub);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.seg-btn.active {
+  background: var(--card);
+  color: var(--white);
+}
+
+/* ── Toggle ── */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+}
+.toggle-info { flex: 1; }
+.toggle-title { font-size: 13px; font-weight: 500; color: var(--white); }
+.toggle-desc { font-size: 11px; color: var(--sub); margin-top: 2px; }
+.toggle {
+  position: relative;
+  width: 44px; height: 26px;
+  background: var(--border);
+  border-radius: 13px;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+  margin-left: 14px;
+}
+.toggle.on { background: var(--accent); }
+.toggle.gold.on { background: var(--gold); }
+.toggle::after {
+  content: '';
+  position: absolute;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: white;
+  top: 3px; left: 3px;
+  transition: left 0.2s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+.toggle.on::after { left: 21px; }
+
+/* ── Summary rows ── */
+.summary-grid { display: flex; flex-direction: column; gap: 4px; }
+.summary-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--mid);
+  border-radius: 8px;
+}
+.summary-key {
+  font-size: 11px;
+  color: var(--sub);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  width: 110px;
+  flex-shrink: 0;
+}
+.summary-val {
+  font-size: 13px;
+  color: var(--white);
+  font-weight: 500;
+  flex: 1;
+  word-break: break-all;
+}
+
+/* ── Log output ── */
+.log-box {
+  background: #0a0a14;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+  max-height: 180px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  margin-top: 12px;
+  line-height: 1.6;
+}
+.log-box.gold { color: var(--gold); }
+.log-err { color: var(--danger); }
+
+/* ── Buttons ── */
+.btn-row { display: flex; gap: 10px; margin-top: 16px; }
+.btn {
+  flex: 1;
+  padding: 15px 20px;
+  border: none;
+  border-radius: 12px;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+  -webkit-tap-highlight-color: transparent;
+  letter-spacing: 0.02em;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--accent); color: #0a1a14; }
+.btn-primary.gold { background: var(--gold); color: #1a1400; }
+.btn-secondary {
+  background: var(--card);
+  color: var(--sub);
+  border: 1px solid var(--border);
+  flex: 0 0 auto;
+  padding: 15px 18px;
+}
+.btn:disabled { opacity: 0.4; cursor: default; transform: none; }
+.btn-generate {
+  background: linear-gradient(135deg, var(--accent), #00ffcc);
+  color: #081812;
+  font-size: 16px;
+  padding: 18px;
+}
+.btn-generate.gold {
+  background: linear-gradient(135deg, var(--gold), #ffdd55);
+  color: #1a1200;
+}
+
+/* ── File list ── */
+.file-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 100px;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+.chip {
+  font-size: 10px;
+  padding: 3px 8px;
+  background: var(--mid);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--sub);
+  font-family: var(--font-mono);
+}
+.chip.matched { border-color: rgba(0,200,150,0.4); color: var(--accent); }
+.chip.unmatched { border-color: rgba(255,85,102,0.4); color: var(--danger); }
+
+/* ── Animations ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.step-content { animation: fadeUp 0.25s ease; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">DecentSampler Tools</div>
+    <div class="logo-sub">Preset Generator · Sample Renamer</div>
+  </header>
+
+  <div class="tab-bar">
+    <button class="tab-btn preset active" onclick="switchTab('preset')">Drum Preset</button>
+    <button class="tab-btn synth" onclick="switchTab('synth')">Synth Preset</button>
+    <button class="tab-btn renamer" onclick="switchTab('renamer')">Renamer</button>
+  </div>
+
+  <main>
+    <div id="tab-preset" class="wizard"></div>
+    <div id="tab-synth"  class="wizard" style="display:none"></div>
+    <div id="tab-renamer" class="wizard" style="display:none"></div>
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// DATA & LOGIC
+// ═══════════════════════════════════════════════════════════════════
+
+// ── iOS detection ─────────────────────────────────────────────────
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+              (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+// ── iOS-safe 3-digit MIDI finder (avoids lookbehind regex) ────────
+function find3DigitMidi(str) {
+  const results = [];
+  for (let i = 0; i <= str.length - 3; i++) {
+    if (/\d/.test(str[i]) && /\d/.test(str[i+1]) && /\d/.test(str[i+2])) {
+      const before = i === 0 || !/\d/.test(str[i-1]);
+      const after  = i+3 >= str.length || !/\d/.test(str[i+3]);
+      if (before && after) {
+        const n = parseInt(str.slice(i, i+3));
+        if (n >= 0 && n <= 127) results.push(n);
+      }
+      i += 2;
+    }
+  }
+  return results;
+}
+
+const MAPS = {
+  "GoranGrooves Standard": {
+    description: "Vintage Standard, Retro Custom, Studio Legend, Custom Drums, Rock Standard etc.",
+    hihat_notes: [42,46], triangle_notes: [80,81],
+    core: [[36,"Kick","Kick"],[38,"Snare","Snare"],[37,"S.Stick","Cross Stick"],
+           [42,"HH Cls","Hi-Hat Closed"],[46,"HH Opn","Hi-Hat Open"],
+           [50,"Tom 1","Tom 1"],[48,"Tom 2","Tom 2"],[45,"Tom 3","Tom 3"],[43,"Tom 4","Tom 4"],
+           [51,"Ride","Ride Cymbal"],[53,"Ride Bell","Ride Bell"],
+           [49,"Crash 1","Crash Cymbal 1"],[57,"Crash 2","Crash Cymbal 2"]],
+    sample_map: {"01.wav":31,"02.wav":33,"03.wav":36,"04.wav":37,"05.wav":38,"06.wav":39,
+      "07.wav":40,"08.wav":41,"09.wav":42,"10.wav":43,"11.wav":44,"12.wav":45,
+      "13.wav":46,"14.wav":47,"15.wav":48,"16.wav":49,"17.wav":50,"18.wav":51,
+      "19.wav":52,"20.wav":53,"21.wav":54,"22.wav":55,"23.wav":56,"24.wav":57,
+      "25.wav":58,"26.wav":59,"27.wav":60,"28.wav":61,"29.wav":62,"30.wav":63,
+      "47.wav":80,"48.wav":81,"52.wav":85,"57.wav":90}
+  },
+  "GoranGrooves Jazz Standard": {
+    description: "Jazz Standard V2",
+    hihat_notes: [42,46], triangle_notes: [80,81],
+    core: [[36,"Kick","Kick"],[38,"Snare","Snare"],[37,"S.Stick","Cross Stick"],
+           [42,"HH Cls","Hi-Hat Closed"],[46,"HH Opn","Hi-Hat Open"],
+           [50,"Tom 1","Tom 1"],[48,"Tom 2","Tom 2"],[45,"Tom 3","Tom 3"],[43,"Tom 4","Tom 4"],
+           [51,"Ride","Ride Cymbal"],[53,"Ride Bell","Ride Bell"],
+           [49,"Crash 1","Crash Cymbal 1"],[59,"Ride 2","Ride 2"]],
+    sample_map: {"01.wav":31,"02.wav":33,"03.wav":36,"04.wav":37,"05.wav":38,"06.wav":39,
+      "07.wav":40,"08.wav":41,"09.wav":42,"10.wav":43,"11.wav":44,"12.wav":45,
+      "13.wav":46,"14.wav":47,"15.wav":48,"16.wav":49,"17.wav":50,"18.wav":51,
+      "19.wav":52,"20.wav":53,"21.wav":54,"22.wav":55,"23.wav":56,"24.wav":57,
+      "25.wav":58,"26.wav":59,"27.wav":60,"28.wav":61,"29.wav":62,"30.wav":63}
+  },
+  "GoranGrooves Reggae Standard": {
+    description: "Reggae Standard",
+    hihat_notes: [42,46], triangle_notes: [80,81],
+    core: [[36,"Kick","Kick"],[38,"Snare","Snare"],[41,"Aux Snare","Aux Snare"],
+           [37,"S.Stick","Cross Stick"],[42,"HH Cls","Hi-Hat Closed"],[46,"HH Opn","Hi-Hat Open"],
+           [50,"Tom 1","Tom 1"],[48,"Tom 2","Tom 2"],[45,"Tom 3","Tom 3"],
+           [51,"Ride","Ride Cymbal"],[53,"Ride Bell","Ride Bell"],
+           [49,"Crash 1","Crash Cymbal 1"],[57,"Crash 2","Crash Cymbal 2"]],
+    sample_map: {"01.wav":31,"02.wav":33,"03.wav":36,"04.wav":37,"05.wav":38,"06.wav":39,
+      "07.wav":41,"08.wav":42,"09.wav":43,"10.wav":44,"11.wav":45,"12.wav":46,
+      "13.wav":47,"14.wav":48,"15.wav":49,"16.wav":50,"17.wav":51,"18.wav":52,
+      "19.wav":53,"20.wav":54,"21.wav":55,"22.wav":56,"23.wav":57,"24.wav":59,
+      "25.wav":65,"26.wav":67,"27.wav":68,"28.wav":69,"29.wav":70,"30.wav":75,
+      "31.wav":77,"32.wav":80,"33.wav":81,"34.wav":82,"35.wav":85,"37.wav":90}
+  },
+  "GoranGrooves Pop Brushes": {
+    description: "Pop Brushes / Songwriter Brushes",
+    hihat_notes: [42,46], triangle_notes: [80,81],
+    core: [[36,"Kick","Kick"],[38,"Snare","Snare"],[37,"S.Stick","Cross Stick"],
+           [42,"HH Cls","Hi-Hat Closed"],[46,"HH Opn","Hi-Hat Open"],
+           [50,"Tom 1","Tom 1"],[48,"Tom 2","Tom 2"],[45,"Tom 3","Tom 3"],[43,"Tom 4","Tom 4"],
+           [51,"Ride","Ride Cymbal"],[53,"Ride Bell","Ride Bell"],
+           [49,"Crash 1","Crash Cymbal 1"],[41,"Brush Sw","Brush Long Sweep"]],
+    sample_map: {"01.wav":36,"02.wav":37,"03.wav":38,"04.wav":39,"05.wav":40,"06.wav":41,
+      "07.wav":42,"08.wav":43,"09.wav":44,"10.wav":45,"11.wav":46,"12.wav":47,
+      "13.wav":48,"14.wav":49,"15.wav":50,"16.wav":51,"17.wav":52,"18.wav":53,
+      "19.wav":54,"20.wav":55,"21.wav":56,"22.wav":57,"23.wav":58,"24.wav":59,
+      "25.wav":60,"26.wav":61,"27.wav":62}
+  },
+  "EZdrummer 2 UK Pop": {
+    description: "EZdrummer 2 UK Pop expansion — also works for other EZD2 kits",
+    hihat_notes: [42,44,46], triangle_notes: [],
+    core: [[36,"Kick","Kick"],[38,"Snare","Snare"],[37,"S.Stick","Sidestick"],
+           [42,"HH Cls","HH Closed Tip"],[46,"HH Opn","HH Open 2"],[44,"HH Foot","HH Open Pedal"],
+           [50,"RTom 1","Rack Tom 1"],[47,"RTom 2","Rack Tom 2"],[43,"FTom 1","Floor Tom 1"],
+           [51,"Ride","Ride"],[53,"Ride Bell","Ride Bell"],[49,"Crash A","Crash A"],[57,"Crash B","Crash B"]],
+    sample_map: null
+  },
+  "Addictive Drums 2": {
+    description: "Addictive Drums 2 — standard keymap (all kits)",
+    hihat_notes: [48,49,50,51,52,53,54,57,58,59], triangle_notes: [],
+    core: [[36,"Kick","Kick"],[38,"Snare","Snare Open"],[42,"S.Stick","Snare SideStick"],
+           [49,"HH Cls","HH Closed 1 Tip"],[54,"HH Opn","HH Open A"],[59,"HH Foot","HH Pedal Open"],
+           [71,"Tom 1","Tom 1 Open"],[69,"Tom 2","Tom 2 Open"],[67,"Tom 3","Tom 3 Open"],
+           [65,"Tom 4","Tom 4 Open"],[60,"Ride","Ride 1 Tip"],[61,"Ride Bell","Ride 1 Bell"],[77,"Cymbal 1","Cymbal 1"]],
+    sample_map: null
+  }
+};
+
+const MAP_LABELS = {"GoranGrooves Standard":"Goran Standard","GoranGrooves Jazz Standard":"Goran Jazz","GoranGrooves Reggae Standard":"Goran Reggae","GoranGrooves Pop Brushes":"Goran Brushes","EZdrummer 2 UK Pop":"EZdrummer 2","Addictive Drums 2":"Addictive Drums 2"};
+
+const PALETTES = {
+  "By type — Classic": {kick:"FFFF0000",snare:"FFFFFF00",hihat:"FF00AA00",tom:"FF2980B9",cymbal:"FFFF8C00"},
+  "By type — Pastel":  {kick:"FFFF6B6B",snare:"FFFFD93D",hihat:"FF6BCB77",tom:"FF4D96FF",cymbal:"FFFF9F43"},
+  "By type — Cool":    {kick:"FFCC00CC",snare:"FF00CCCC",hihat:"FF00CC66",tom:"FF0066FF",cymbal:"FFFF6600"},
+  "Green (all notes)": {kick:"FF00AA00",snare:"FF00AA00",hihat:"FF00AA00",tom:"FF00AA00",cymbal:"FF00AA00"},
+  "No keyboard colours": {}
+};
+
+const TYPE_KEYWORDS = {
+  kick:["kick","bass drum"], snare:["snare","s.stick","sidestick","stick","brush"],
+  hihat:["hh ","hihat","hi-hat","hat","hh cls","hh opn","hh foot"],
+  tom:["tom","rack","floor","ftom","rtom"], cymbal:["crash","ride","cymbal","splash","bell","china"]
+};
+
+const VOL_COLOURS    = [["Green","#00FF00"],["Electric Blue","#00AAFF"],["Purple","#AA44FF"],["Red","#FF4444"],["White","#FFFFFF"]];
+const PAN_COLOURS    = [["Gold","#e2b924"],["Orange","#FF8C00"],["Cyan","#00CCCC"],["Silver","#AAAAAA"],["Amber","#FFAA00"]];
+const GLOBAL_COLOURS = [["Gold","#e2b924"],["White","#FFFFFF"],["Silver","#AAAAAA"],["Steel Blue","#5588AA"],["Orange","#FF8C00"]];
+const NOTE_NAMES_DRUM  = ["c","c#","d","d#","e","f","f#","g","g#","a","a#","h"];
+const NOTE_NAMES_PIANO = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const GM_DRUM_MAP = {35:"Acoustic Bass Drum",36:"Bass Drum",37:"Side Stick",38:"Acoustic Snare",39:"Hand Clap",40:"Electric Snare",41:"Low Floor Tom",42:"Closed Hi Hat",43:"High Floor Tom",44:"Pedal Hi-Hat",45:"Low Tom",46:"Open Hi-Hat",47:"Low-Mid Tom",48:"Hi-Mid Tom",49:"Crash Cymbal 1",50:"High Tom",51:"Ride Cymbal 1",52:"Chinese Cymbal",53:"Ride Bell",54:"Tambourine",55:"Splash Cymbal",56:"Cowbell",57:"Crash Cymbal 2",58:"Vibraslap",59:"Ride Cymbal 2",60:"Hi Bongo",61:"Low Bongo",62:"Mute Hi Conga",63:"Open Hi Conga",64:"Low Conga",65:"Hi Timbale",66:"Low Timbale",67:"Hi Agogo",68:"Low Agogo",69:"Cabasa",70:"Maracas",71:"Short Whistle",72:"Long Whistle",73:"Short Guiro",74:"Long Guiro",75:"Claves",76:"Hi Wood Block",77:"Low Wood Block",78:"Mute Cuica",79:"Open Cuica",80:"Mute Triangle",81:"Open Triangle"};
+const GORAN_MAPS = {
+  "Standard / Rock / Metal / Mallets": {31:"01",33:"02",36:"03",37:"04",38:"05",39:"06",40:"07",41:"08",42:"09",43:"10",44:"11",45:"12",46:"13",47:"14",48:"15",49:"16",50:"17",51:"18",52:"19",53:"20",54:"21",55:"22",56:"23",57:"24",58:"25",59:"26",60:"27",61:"28",62:"29",63:"30",80:"47",81:"48",85:"52",90:"57"},
+  "Jazz Standard V2":                  {31:"01",33:"02",36:"03",37:"04",38:"05",39:"06",40:"07",41:"08",42:"09",43:"10",44:"11",45:"12",46:"13",47:"14",48:"15",49:"16",50:"17",51:"18",52:"19",53:"20",54:"21",55:"22",56:"23",57:"24",58:"25",59:"26",60:"27",61:"28",62:"29",63:"30"},
+  "Reggae Standard":                   {36:"01",37:"02",38:"03",39:"04",40:"05",41:"06",42:"07",43:"08",44:"09",45:"10",46:"11",47:"12",48:"13",49:"14",50:"15",51:"16",52:"17",53:"18",54:"19",55:"20",56:"21",57:"22",58:"23",59:"24",65:"25",67:"26",68:"27",69:"28",70:"29",75:"30",77:"31",80:"32",81:"33",82:"34",85:"35",90:"37"},
+  "Pop Brushes / Songwriter Brushes":  {36:"01",37:"02",38:"03",39:"04",40:"05",41:"06",42:"07",43:"08",44:"09",45:"10",46:"11",47:"12",48:"13",49:"14",50:"15",51:"16",52:"17",53:"18",54:"19",55:"20",56:"21",57:"22",58:"23",59:"24",60:"25",61:"26",62:"27"}
+};
+const HIHAT_NOTES_BY_CONVENTION = {
+  1: [42, 46],                                          // GoranGrooves (all variants)
+  2: [42, 44, 46],                                      // EZdrummer 2
+  3: [48,49,50,51,52,53,54,57,58,59],                   // Addictive Drums 2
+  4: [42, 44, 46],                                      // General MIDI
+  5: []                                                 // Keyboard — no hi-hat concept
+};
+
+const KEYBOARD_RANGES = [["25 keys — C3 to C5",48,72],["32 keys — F2 to C5",41,72],["37 keys — C2 to C5",36,72],["49 keys — C2 to C6",36,84],["61 keys — C2 to C7",36,96],["73 keys — E1 to E7",28,100],["88 keys — A0 to C8",21,108]];
+
+// ── Core logic ───────────────────────────────────────────────────────────────
+
+function midiToDrum(n) { return NOTE_NAMES_DRUM[n%12]+(Math.floor(n/12)-1); }
+function midiToPiano(n) { return NOTE_NAMES_PIANO[n%12]+(Math.floor(n/12)-1); }
+
+function getInstrumentType(label) {
+  const l = label.toLowerCase();
+  for (const [t,kws] of Object.entries(TYPE_KEYWORDS))
+    if (kws.some(k=>l.includes(k))) return t;
+  return 'extra';
+}
+
+function detectNote(name) {
+  const base = name.replace(/\.[^.]+$/,'').replace(/_[123]$/,'');
+  const m = find3DigitMidi(base);
+  if (m.length) return m[m.length-1];
+  const m2 = base.match(/^0*(\d{1,3})[-_\s]/);
+  if (m2) { const n=parseInt(m2[1]); if(n>=0&&n<=127) return n; }
+  return null;
+}
+
+function getRR(name) { const m=name.replace(/\.[^.]+$/,'').match(/_([123])$/); return m?parseInt(m[1]):null; }
+
+function scanFiles(files, sampleMap) {
+  const noteToFiles={}, unmatched=[], matched=[];
+  const audioExts=new Set(['.wav','.aiff','.aif','.flac','.mp3']);
+  for (const f of files) {
+    const ext='.'+f.name.split('.').pop().toLowerCase();
+    if (!audioExts.has(ext)) continue;
+    let note=null;
+    if (sampleMap) { const k=Object.keys(sampleMap).find(k=>k.toLowerCase()===f.name.toLowerCase()); if(k) note=sampleMap[k]; }
+    if (note===null) note=detectNote(f.name);
+    if (note===null) { unmatched.push(f.name); continue; }
+    const rr=getRR(f.name)||1;
+    if (!noteToFiles[note]) noteToFiles[note]={};
+    noteToFiles[note][rr]=f;
+    matched.push(f.name);
+  }
+  const noteToRR={};
+  for (const [note,layers] of Object.entries(noteToFiles)) {
+    const av=Object.values(layers);
+    noteToRR[note]=[1,2,3].map(i=>layers[i]||av[(i-1)%av.length]);
+  }
+  return {noteToRR, unmatched, matched};
+}
+
+function buildPresetXML(mapName,noteToRR,presetName,textColor,palette,knobW,layout,volC,panC,glbC) {
+  const map=MAPS[mapName], core=map.core;
+  const hihatSet=new Set(map.hihat_notes);
+  const hhSorted=[...map.hihat_notes].sort((a,b)=>a-b);
+  const triNotes=map.triangle_notes||[];
+  const gap=4, dw=1, n=core.length;
+  const total=n*knobW+(n-1)*(gap+dw);
+  const sx=Math.floor((812-total)/2);
+  let yVol,yPan,dyS,dyE;
+  if(layout==='compact'){yVol=175;yPan=null;dyS=155;dyE=280;}
+  else if(layout==='single'){yVol=140;yPan=220;dyS=120;dyE=310;}
+  else if(layout==='stacked'){yVol=110;yPan=180;dyS=90;dyE=310;}
+  else{yVol=140;yPan=235;dyS=120;dyE=355;}
+  const kt=knobW<=40?11:knobW<=56?13:knobW<=70?15:17;
+  const mapLabel=MAP_LABELS[mapName]||mapName||'MIDI Map';
+  const L=[];
+  L.push('<?xml version="1.0" encoding="UTF-8"?>');
+  L.push('<DecentSampler minVersion="1.15.0">');
+  L.push('  <ui width="812" height="375" bgImage="image.png">');
+  L.push('    <tab name="main">');
+  [["Attack","amp","ENV_ATTACK","float","0.0","4.0","0","instrument","0",null],
+   ["Release","amp","ENV_RELEASE","float","0.0","20.0","10","instrument","0",null],
+   ["Chorus","effect","FX_MIX","float","0.0","1","0","instrument","1",null],
+   ["Cutoff","effect","FX_FILTER_FREQUENCY","float","0","1","1","instrument","0","table"],
+   ["Reverb","effect","FX_REVERB_WET_LEVEL","percent","0","100","0","instrument","2","linear"]
+  ].forEach(([lb,bt,pm,kt2,mn,mx,vl,bl,bp,tr],i)=>{
+    const x=i*100;
+    L.push(`      <labeled-knob x="${x}" y="20" width="90" textSize="17" textColor="#000000" trackForegroundColor="${glbC}" trackBackgroundColor="#e4f1eb" label="${lb}" type="${kt2}" minValue="${mn}" maxValue="${mx}" value="${vl}">`);
+    if(tr==='table') L.push(`        <binding type="${bt}" level="${bl}" position="${bp}" parameter="${pm}" translation="table" translationTable="0,33;0.3,150;0.4,450;0.5,1100;0.7,4100;0.9,11000;1.0001,22000"/>`);
+    else if(tr==='linear') L.push(`        <binding type="${bt}" level="${bl}" position="${bp}" parameter="${pm}" translation="linear" translationOutputMin="0" translationOutputMax="1"/>`);
+    else L.push(`        <binding type="${bt}" level="${bl}" position="${bp}" parameter="${pm}"/>`);
+    L.push('      </labeled-knob>');
+  });
+  core.forEach(([midi,lbl],i)=>{
+    const x=sx+i*(knobW+gap+dw), miss=!noteToRR[midi];
+    const vt=miss?'#888888':volC, pt=miss?'#888888':panC, tc=miss?'#888888':textColor;
+    L.push(`      <labeled-knob x="${x}" y="${yVol}" width="${knobW}" textSize="${kt}" textColor="${tc}" trackForegroundColor="${vt}" trackBackgroundColor="#e4f1eb" label="${lbl}" type="float" minValue="0.0" maxValue="1.0" value="1.0">`);
+    L.push(`        <binding type="amp" level="group" position="${i}" parameter="AMP_VOLUME" translation="linear" translationOutputMin="0" translationOutputMax="1.0"/>`);
+    L.push('      </labeled-knob>');
+    if(yPan!==null){
+      L.push(`      <labeled-knob x="${x}" y="${yPan}" width="${knobW}" textSize="${kt}" textColor="${tc}" trackForegroundColor="${pt}" trackBackgroundColor="#e4f1eb" label="Pan" type="float" minValue="-100" maxValue="100" value="0">`);
+      L.push(`        <binding type="general" level="group" position="${i}" parameter="PAN" translation="linear" translationOutputMin="-100" translationOutputMax="100"/>`);
+      L.push('      </labeled-knob>');
+    }
+    if(i<core.length-1){const dx=x+knobW+Math.floor(gap/2);L.push(`      <line x1="${dx}" y1="${dyS}" x2="${dx}" y2="${dyE}" lineColor="#AA000000" lineThickness="1"/>`);}
+  });
+  L.push('      <button x="690" y="5" width="100" height="22" style="text" value="0">');
+  L.push('        <state name="MIDI Map"><binding type="control" level="ui" tags="midi-chart" parameter="VISIBLE" translation="fixed_value" translationValue="false"/></state>');
+  L.push('        <state name="Show Map"><binding type="control" level="ui" tags="midi-chart" parameter="VISIBLE" translation="fixed_value" translationValue="true"/></state>');
+  L.push('      </button>');
+  const sp=Math.floor((n+1)/2), c1=core.slice(0,sp), c2=core.slice(sp), rh=46, sy=42;
+  L.push('      <rectangle x="0" y="0" width="812" height="375" fillColor="#EE000000" borderColor="#00000000" visible="true" tags="midi-chart"/>');
+  [["Instrument",30],["Note",210],[mapLabel,265]].forEach(([t,x])=>L.push(`      <label x="${x}" y="12" width="160" height="20" text="${t}" textColor="#FFFF00" textSize="14" bgColor="00000000" visible="true" tags="midi-chart"/>`));
+  [["Instrument",430],["Note",610],[mapLabel,655]].forEach(([t,x])=>L.push(`      <label x="${x}" y="12" width="160" height="20" text="${t}" textColor="#FFFF00" textSize="14" bgColor="00000000" visible="true" tags="midi-chart"/>`));
+  L.push('      <line x1="415" y1="10" x2="415" y2="365" lineColor="#44FFFFFF" lineThickness="1" visible="true" tags="midi-chart"/>');
+  c1.forEach(([midi,lbl,gm],i)=>{const y=sy+i*rh,bg=i%2===0?"22FFFFFF":"00000000";L.push(`      <rectangle x="20" y="${y}" width="390" height="${rh-2}" fillColor="#${bg}" borderColor="#00000000" visible="true" tags="midi-chart"/>`);L.push(`      <label x="30" y="${y+14}" width="175" height="20" text="${lbl}" textColor="#FFFFFF" textSize="14" bgColor="00000000" visible="true" tags="midi-chart"/>`);L.push(`      <label x="210" y="${y+14}" width="55" height="20" text="${midi}" textColor="#e2b924" textSize="14" bgColor="00000000" visible="true" tags="midi-chart"/>`);L.push(`      <label x="265" y="${y+14}" width="145" height="20" text="${gm}" textColor="#AAFFFFFF" textSize="14" bgColor="00000000" visible="true" tags="midi-chart"/>`);});
+  c2.forEach(([midi,lbl,gm],i)=>{const y=sy+i*rh,bg=i%2===0?"22FFFFFF":"00000000";L.push(`      <rectangle x="420" y="${y}" width="375" height="${rh-2}" fillColor="#${bg}" borderColor="#00000000" visible="true" tags="midi-chart"/>`);L.push(`      <label x="430" y="${y+14}" width="175" height="20" text="${lbl}" textColor="#FFFFFF" textSize="14" bgColor="00000000" visible="true" tags="midi-chart"/>`);L.push(`      <label x="610" y="${y+14}" width="55" height="20" text="${midi}" textColor="#e2b924" textSize="14" bgColor="00000000" visible="true" tags="midi-chart"/>`);L.push(`      <label x="655" y="${y+14}" width="145" height="20" text="${gm}" textColor="#AAFFFFFF" textSize="14" bgColor="00000000" visible="true" tags="midi-chart"/>`);});
+  L.push('    </tab>');
+  const pal=PALETTES[palette]||{};
+  if(Object.keys(pal).length){
+    L.push('    <keyboard>');
+    const coreSet=new Set(core.map(c=>c[0]));
+    Object.keys(noteToRR).forEach(note=>{note=parseInt(note);if(!coreSet.has(note))L.push(`      <color loNote="${note}" hiNote="${note}" color="FFcfe2f3"/>`);});
+    core.forEach(([midi,lbl])=>{if(!noteToRR[midi]){L.push(`      <color loNote="${midi}" hiNote="${midi}" color="FF888888"/>`);}else{const c=pal[getInstrumentType(lbl)];if(c)L.push(`      <color loNote="${midi}" hiNote="${midi}" color="${c}"/>`);} });
+    L.push('    </keyboard>');
+  }
+  L.push('  </ui>');
+  L.push('  <groups attack="0.000" decay="0.00" sustain="1.0" release="0.00" volume="-3dB">');
+  core.forEach(([midi,lbl])=>{
+    const isHH=hihatSet.has(midi), isOpen=isHH&&midi!==hhSorted[0];
+    const safe=lbl.replace(/[^A-Za-z0-9_]/g,'_');
+    L.push(`    <group name="${safe}" volume="1.0"${isHH?' tags="hihat"':''}${isOpen?' silencedByTags="hihat"':''}>`);
+    (noteToRR[midi]||[]).forEach((f,i)=>{if(f)L.push(`      <sample loNote="${midi}" hiNote="${midi}" rootNote="${midi}" path="${f.name}" seqMode="round_robin" seqPosition="${i+1}"/>`);});
+    L.push('      <effects/>'); L.push('    </group>');
+  });
+  if(triNotes.length>=2){
+    const [tm,to]=triNotes;
+    L.push('    <group name="triangleMute" volume="1.0" tags="triangle">');
+    (noteToRR[tm]||[]).forEach((f,i)=>{if(f)L.push(`      <sample loNote="${tm}" hiNote="${tm}" rootNote="${tm}" path="${f.name}" seqMode="round_robin" seqPosition="${i+1}"/>`);});
+    L.push('      <effects/>'); L.push('    </group>');
+    L.push('    <group name="triangleOpen" volume="1.0" tags="triangle" silencedByTags="triangle">');
+    (noteToRR[to]||[]).forEach((f,i)=>{if(f)L.push(`      <sample loNote="${to}" hiNote="${to}" rootNote="${to}" path="${f.name}" seqMode="round_robin" seqPosition="${i+1}"/>`);});
+    L.push('      <effects/>'); L.push('    </group>');
+  }
+  const specSet=new Set(core.map(c=>c[0]).concat(triNotes));
+  const extras=Object.keys(noteToRR).map(Number).filter(n=>!specSet.has(n)).sort((a,b)=>a-b);
+  if(extras.length){
+    L.push('    <group name="extras" volume="1.0">');
+    extras.forEach(note=>(noteToRR[note]||[]).forEach((f,i)=>{if(f)L.push(`      <sample loNote="${note}" hiNote="${note}" rootNote="${note}" path="${f.name}" seqMode="round_robin" seqPosition="${i+1}"/>`)}));
+    L.push('      <effects/>'); L.push('    </group>');
+  }
+  L.push('  </groups>');
+  L.push('  <effects>');
+  L.push('    <effect type="lowpass" frequency="22000.0"/>');
+  L.push('    <effect type="chorus" mix="0.0" modDepth="0.2" modRate="0.2"/>');
+  L.push('    <effect type="reverb" wetLevel="0.0"/>');
+  L.push('  </effects>');
+  L.push('</DecentSampler>');
+  return L.join('\n');
+}
+
+// Rename functions
+function makeEZ2(kitName,vel,note,rr,ext){return `${kitName} - Velocity ${vel} - ${String(note).padStart(3,'0')} - ${midiToDrum(note)}${rr?'_'+rr:''}${ext}`;}
+function makeAD2(note,rr,ext){return `${String(note).padStart(3,'0')} - ${midiToDrum(note)}${rr?'_'+rr:''}${ext}`;}
+function makeGM(note,rr,ext){const nn=midiToPiano(note).toUpperCase(),instr=GM_DRUM_MAP[note]||`Note ${note}`;return `${instr} - ${nn} - ${String(note).padStart(3,'0')}${rr?'_'+rr:''}${ext}`;}
+function makeKB(note,rr,ext){return `Keyboard - ${midiToPiano(note)} - ${String(note).padStart(3,'0')}${rr?'_'+rr:''}${ext}`;}
+function makeGoran(num,rr,ext){return `${num}${rr?'_'+rr:''}${ext}`;}
+
+// ── UI helpers ───────────────────────────────────────────────────────────────
+
+function optionList(items, onSelect, gold=false, initial=0) {
+  const el = document.createElement('div');
+  el.className = 'option-list';
+  let selected = initial;
+  function render() {
+    el.innerHTML = items.map((item,i) => {
+      const [name,desc] = Array.isArray(item) ? item : [item,''];
+      const sel = i===selected;
+      return `<div class="option-item${sel?' selected':''}${gold?' gold':''}" data-i="${i}">
+        <div class="option-check"><svg width="10" height="8" viewBox="0 0 10 8"><path d="M1 4l3 3 5-5" stroke="${gold?'#1a1400':'#081812'}" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+        <div class="option-text"><div class="option-name">${name}</div>${desc?`<div class="option-desc">${desc}</div>`:''}</div>
+      </div>`;
+    }).join('');
+    el.querySelectorAll('.option-item').forEach(item => {
+      item.addEventListener('click', () => {
+        selected = parseInt(item.dataset.i);
+        render();
+        onSelect(selected);
+      });
+    });
+  }
+  render();
+  el.getSelected = () => selected;
+  return el;
+}
+
+function swatchPicker(colours, onSelect, initial=0) {
+  const el = document.createElement('div');
+  el.className = 'swatch-row';
+  let selected = initial;
+  function render() {
+    el.innerHTML = colours.map(([name,hex],i) =>
+      `<div class="swatch${i===selected?' selected':''}" data-i="${i}">
+        <div class="swatch-color" style="background:${hex}" data-i="${i}"></div>
+        <div class="swatch-name">${name}</div>
+      </div>`
+    ).join('');
+    el.querySelectorAll('.swatch').forEach(s => s.addEventListener('click', () => {
+      selected = parseInt(s.dataset.i); render(); onSelect(selected);
+    }));
+  }
+  render();
+  el.getSelected = () => selected;
+  el.getHex = () => colours[selected][1];
+  return el;
+}
+
+function segCtrl(labels, onSelect, initial=0) {
+  const el = document.createElement('div');
+  el.className = 'seg-ctrl';
+  let sel = initial;
+  function render() {
+    el.innerHTML = labels.map((l,i) => `<button class="seg-btn${i===sel?' active':''}" data-i="${i}">${l}</button>`).join('');
+    el.querySelectorAll('.seg-btn').forEach(b => b.addEventListener('click', () => {
+      sel = parseInt(b.dataset.i); render(); onSelect(sel);
+    }));
+  }
+  render();
+  el.getSelected = () => sel;
+  return el;
+}
+
+function toggle(title, desc, onToggle, gold=false, initial=false) {
+  const el = document.createElement('div');
+  el.className = 'toggle-row';
+  let on = initial;
+  el.innerHTML = `<div class="toggle-info"><div class="toggle-title">${title}</div>${desc?`<div class="toggle-desc">${desc}</div>`:''}</div><div class="toggle${on?' on':''}${gold?' gold':''}"></div>`;
+  el.querySelector('.toggle').addEventListener('click', () => {
+    on = !on;
+    el.querySelector('.toggle').className = `toggle${on?' on':''}${gold?' gold':''}`;
+    onToggle(on);
+  });
+  el.getValue = () => on;
+  return el;
+}
+
+function dropZone(label, accept, onFiles, gold=false, multi=true) {
+  const el = document.createElement('div');
+  el.className = `drop-zone${gold?' gold':''}`;
+  let files = [];
+  // Single hidden input - created once, lives for the lifetime of this dropzone
+  const input = document.createElement('input');
+  input.type='file'; input.multiple=multi; input.accept=accept;
+  input.style.display='none';
+  input.addEventListener('change', () => { if(input.files.length) setFiles(input.files); });
+
+  function setFiles(f) {
+    files = [...f];
+    const count = files.length;
+    el.classList.add('has-files');
+    const icon = gold ? '🎵' : '🥁';
+    el.innerHTML = `<div class="drop-icon">${icon}</div><div class="file-count${gold?' gold':''}">${count}</div><div class="drop-title">${count} file${count!==1?'s':''} selected</div><div class="drop-sub">Tap to change selection</div>`;
+    el.appendChild(input);  // re-attach input after innerHTML wipe
+    onFiles(files);
+  }
+  const subText = isIOS ? 'Tap to open Files' : 'Tap to browse · Drag & drop also works';
+  const icon = gold ? '🎵' : '🥁';
+  el.innerHTML = `<div class="drop-icon">${icon}</div><div class="drop-title">${label||'Select sample files'}</div><div class="drop-sub">${subText}</div>`;
+  el.appendChild(input);
+  el.addEventListener('click', () => input.click());
+  el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-over'); });
+  el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+  el.addEventListener('drop', e => {
+    e.preventDefault(); el.classList.remove('drag-over');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) setFiles(e.dataTransfer.files);
+  });
+  el.getFiles = () => files;
+  return el;
+}
+
+function card(title, ...children) {
+  const el = document.createElement('div');
+  el.className = 'card';
+  if (title) { const t = document.createElement('div'); t.className='card-title'; t.textContent=title; el.appendChild(t); }
+  children.forEach(c => el.appendChild(c));
+  return el;
+}
+
+function label(text) { const el=document.createElement('div'); el.className='card-title'; el.textContent=text; return el; }
+
+function field(lbl, placeholder, value='', type='text', gold=false) {
+  const el=document.createElement('div'); el.className=`field${gold?' gold':''}`;
+  el.innerHTML=`<label class="field-label">${lbl}</label><input type="${type}" placeholder="${placeholder}" value="${value}">`;
+  el.getValue=()=>el.querySelector('input').value.trim();
+  return el;
+}
+
+function summaryGrid(rows) {
+  const el=document.createElement('div'); el.className='summary-grid';
+  rows.forEach(([k,v])=>{el.innerHTML+=`<div class="summary-row"><span class="summary-key">${k}</span><span class="summary-val">${v||'—'}</span></div>`;});
+  return el;
+}
+
+function btnRow(...btns) {
+  const el=document.createElement('div'); el.className='btn-row';
+  btns.forEach(b=>el.appendChild(b)); return el;
+}
+
+function btn(label, cls, onclick) {
+  const el=document.createElement('button'); el.className=`btn ${cls}`;
+  el.textContent=label; el.addEventListener('click',onclick); return el;
+}
+
+function stepsBar(total, current, gold=false, colour=null) {
+  const el=document.createElement('div'); el.className='steps-bar';
+  const activeCol = colour || (gold ? 'var(--gold)' : 'var(--accent)');
+  for(let i=0;i<total;i++){
+    const d=document.createElement('div');
+    d.className='step-dot';
+    if (i < current)       { d.style.background = activeCol; }
+    else if (i === current){ d.style.background = activeCol; d.style.opacity='0.4'; }
+    el.appendChild(d);
+  }
+  return el;
+}
+
+function stepLabel(text) { const el=document.createElement('div'); el.className='step-label'; el.textContent=text; return el; }
+
+function logBox(gold=false) {
+  const el=document.createElement('div'); el.className=`log-box${gold?' gold':''}`;
+  el.textContent='Ready...';
+  el.append=msg=>{el.textContent+='\n'+msg; el.scrollTop=el.scrollHeight;};
+  return el;
+}
+
+function downloadText(content, filename) {
+  if (isIOS) {
+    showIOSDownloadModal(content, filename);
+  } else {
+    const blob = new Blob([content], {type:'text/plain'});
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a'); a.href=url; a.download=filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+}
+
+function showIOSDownloadModal(content, filename) {
+  const existing = document.getElementById('ios-modal');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'ios-modal';
+  overlay.style.cssText = [
+    'position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:9999;',
+    'display:flex;flex-direction:column;',
+    'padding:env(safe-area-inset-top,20px) 16px env(safe-area-inset-bottom,20px);',
+    'box-sizing:border-box;'
+  ].join('');
+
+  const safe = content.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  overlay.innerHTML = `
+    <div style="color:#fff;font-size:17px;font-weight:700;margin-bottom:4px;padding-top:6px;">${filename}</div>
+    <div style="color:#aaa;font-size:13px;margin-bottom:10px;">
+      Tap <b style="color:#fff">Copy</b> then in the <b style="color:#fff">Files</b> app create a new file and paste.<br>
+      Or tap <b style="color:#fff">Share</b> to save directly via AirDrop or Files.
+    </div>
+    <textarea id="ios-content" readonly style="flex:1;background:#111;color:#ccc;font-family:monospace;font-size:10px;line-height:1.4;border:1px solid #333;border-radius:8px;padding:10px;resize:none;-webkit-user-select:text;user-select:text;">${safe}</textarea>
+    <div style="display:flex;gap:10px;margin-top:12px;">
+      <button id="ios-copy" style="flex:1;padding:15px;background:#00c896;color:#000;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;">Copy</button>
+      <button id="ios-share" style="flex:1;padding:15px;background:#333;color:#fff;border:none;border-radius:12px;font-size:16px;cursor:pointer;">Share…</button>
+      <button id="ios-close" style="padding:15px 20px;background:#222;color:#aaa;border:none;border-radius:12px;font-size:16px;cursor:pointer;">✕</button>
+    </div>`;
+
+  document.body.appendChild(overlay);
+
+  document.getElementById('ios-copy').addEventListener('click', () => {
+    const copyBtn = document.getElementById('ios-copy');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(content).then(() => {
+        copyBtn.textContent = '✓ Copied!';
+        setTimeout(() => { if(copyBtn) copyBtn.textContent = 'Copy'; }, 2500);
+      });
+    } else {
+      const ta = document.getElementById('ios-content');
+      ta.select(); document.execCommand('copy');
+      copyBtn.textContent = '✓ Copied!';
+      setTimeout(() => { if(copyBtn) copyBtn.textContent = 'Copy'; }, 2500);
+    }
+  });
+
+  document.getElementById('ios-share').addEventListener('click', async () => {
+    try {
+      const file = new File([content], filename, {type:'text/xml'});
+      if (navigator.canShare && navigator.canShare({files:[file]})) {
+        await navigator.share({files:[file], title:filename});
+      } else {
+        await navigator.share({title:filename, text:content});
+      }
+    } catch(e) { /* cancelled or unsupported */ }
+  });
+
+  document.getElementById('ios-close').addEventListener('click', () => overlay.remove());
+}
+
+
+// ═══════════════════════════════════════════════════════════════════
+// PRESET GENERATOR WIZARD
+// ═══════════════════════════════════════════════════════════════════
+
+const presetState = {
+  mapName: 'GoranGrooves Standard', files: [], noteToRR: {}, presetName: '',
+  textColor: '#000000', palette: 'By type — Classic',
+  knobW: 56, layout: 'two_rows',
+  volC: '#00FF00', panC: '#e2b924', glbC: '#e2b924'
+};
+
+let presetStep = 0;
+
+function readHihatSidecar(file, logEl) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const text = e.target.result;
+    for (const line of text.split('\n')) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('hihat_notes=')) {
+        const vals = trimmed.split('=')[1].split(',').map(Number).filter(n=>n>=0&&n<=127);
+        if (vals.length) {
+          // Override the current map's hihat_notes with sidecar values
+          const mapName = presetState.mapName;
+          if (MAPS[mapName]) MAPS[mapName].hihat_notes = vals;
+          if (logEl) logEl.textContent += `\n✓ hihat_notes.txt loaded — hi-hat notes: ${vals.sort((a,b)=>a-b).join(', ')}`;
+        }
+        break;
+      }
+    }
+  };
+  reader.readAsText(file);
+}
+
+function renderPreset() {
+  const container = document.getElementById('tab-preset');
+  container.innerHTML = '';
+  const steps = [renderP0, renderP1, renderP2, renderP3, renderP4];
+  const stepTitles = ['Drum Map','Samples','Style','Knob Colours','Generate'];
+  const el = document.createElement('div'); el.className='step-content';
+  el.appendChild(stepsBar(5, presetStep));
+  el.appendChild(stepLabel(`Step ${presetStep+1} of 5 — ${stepTitles[presetStep]}`));
+  steps[presetStep](el);
+  container.appendChild(el);
+}
+
+function renderP0(el) {
+  const maps = Object.entries(MAPS);
+  const ol = optionList(maps.map(([k,v])=>[k,v.description]), i => { presetState.mapName = maps[i][0]; }, false,
+    maps.findIndex(([k])=>k===presetState.mapName));
+  el.appendChild(card('Select Drum Map', ol));
+  el.appendChild(btnRow(btn('Next: Select Samples →','btn btn-primary', () => { presetStep=1; renderPreset(); })));
+}
+
+function renderP1(el) {
+  const dz = dropZone('Select all WAV files from your kit folder', '.wav,.aiff,.aif,.flac,.mp3',
+    files => {
+      presetState.files = files;
+      const map = MAPS[presetState.mapName];
+      const {noteToRR, unmatched, matched} = scanFiles(files, map.sample_map);
+      presetState.noteToRR = noteToRR;
+      const chips = document.getElementById('p1-chips');
+      if (chips) {
+        chips.innerHTML = matched.slice(0,30).map(f=>`<div class="chip matched">${f}</div>`).join('') +
+          unmatched.map(f=>`<div class="chip unmatched">⚠ ${f}</div>`).join('') +
+          (matched.length>30?`<div class="chip">+${matched.length-30} more</div>`:'');
+      }
+      logEl.textContent = `✓ ${Object.keys(noteToRR).length} notes matched · ${unmatched.length} unmatched`;
+    });
+  const logEl = document.createElement('div'); logEl.className='log-box'; logEl.textContent='No files selected yet';
+  const chips = document.createElement('div'); chips.id='p1-chips'; chips.className='file-chips';
+  const nameF = field('Preset Name','Leave blank to use first filename as name', presetState.presetName);
+  el.appendChild(card('Sample Files', dz, logEl, chips));
+  el.appendChild(card('Preset Name', nameF));
+  el.appendChild(btnRow(
+    btn('← Back','btn btn-secondary', ()=>{presetStep=0;renderPreset();}),
+    btn('Next: Style →','btn btn-primary', ()=>{
+      if(!presetState.files.length){alert('Please select your sample files first.');return;}
+      presetState.presetName = nameF.getValue() || (presetState.files[0]?.name.replace(/\.[^.]+$/,'') || 'My Preset');
+      presetStep=2; renderPreset();
+    })
+  ));
+}
+
+function renderP2(el) {
+  const palOl = optionList(Object.keys(PALETTES).map(k=>[k,'']), i=>{presetState.palette=Object.keys(PALETTES)[i];},
+    false, Object.keys(PALETTES).indexOf(presetState.palette));
+  const textSeg = segCtrl(['Black Labels','White Labels'], i=>{presetState.textColor=i===0?'#000000':'#FFFFFF';},
+    presetState.textColor==='#000000'?0:1);
+  const knobSeg = segCtrl(['Small 40px','Medium 56px','Large 70px','XL 85px'], i=>{presetState.knobW=[40,56,70,85][i];},
+    [40,56,70,85].indexOf(presetState.knobW));
+  const layoutOl = optionList([['Two Rows','Volume on top · Pan below'],['Single','Closer together'],['Compact','Volume only — no pan'],['Stacked','Vol above pan per instrument']],
+    i=>{presetState.layout=['two_rows','single','compact','stacked'][i];}, false,
+    ['two_rows','single','compact','stacked'].indexOf(presetState.layout));
+  el.appendChild(card('Keyboard Colour Palette', palOl));
+  el.appendChild(card('Knob Label Colour', textSeg));
+  el.appendChild(card('Knob Size', knobSeg));
+  el.appendChild(card('Layout Style', layoutOl));
+  el.appendChild(btnRow(btn('← Back','btn btn-secondary',()=>{presetStep=1;renderPreset();}),btn('Next: Knob Colours →','btn btn-primary',()=>{presetStep=3;renderPreset();})));
+}
+
+function renderP3(el) {
+  const vs = swatchPicker(VOL_COLOURS, i=>{presetState.volC=VOL_COLOURS[i][1];}, VOL_COLOURS.findIndex(([,h])=>h===presetState.volC));
+  const ps = swatchPicker(PAN_COLOURS, i=>{presetState.panC=PAN_COLOURS[i][1];}, PAN_COLOURS.findIndex(([,h])=>h===presetState.panC));
+  const gs = swatchPicker(GLOBAL_COLOURS, i=>{presetState.glbC=GLOBAL_COLOURS[i][1];}, GLOBAL_COLOURS.findIndex(([,h])=>h===presetState.glbC));
+  el.appendChild(card('Volume Knobs', vs));
+  el.appendChild(card('Pan Knobs', ps));
+  el.appendChild(card('Global Knobs  (Attack · Release · Chorus · Cutoff · Reverb)', gs));
+  el.appendChild(btnRow(btn('← Back','btn btn-secondary',()=>{presetStep=2;renderPreset();}),btn('Next: Generate →','btn btn-primary',()=>{presetStep=4;renderPreset();})));
+}
+
+function renderP4(el) {
+  const s = presetState;
+  const notes = Object.keys(s.noteToRR).length;
+  const sg = summaryGrid([
+    ['Map', s.mapName],['Preset Name',s.presetName],['Files',`${s.files.length} files · ${notes} notes matched`],
+    ['Palette',s.palette],['Labels',s.textColor==='#000000'?'Black':'White'],
+    ['Knob Size',`${s.knobW}px`],['Layout',s.layout.replace('_',' ')],
+    ['Vol Colour',s.volC],['Pan Colour',s.panC],['Global Colour',s.glbC]
+  ]);
+  const log = logBox();
+  const genBtn = btn('⚡  Generate .dspreset','btn btn-generate', ()=>{
+    genBtn.disabled=true; genBtn.textContent='Generating…';
+    try {
+      const xml = buildPresetXML(s.mapName, s.noteToRR, s.presetName, s.textColor, s.palette, s.knobW, s.layout, s.volC, s.panC, s.glbC);
+      log.append(`✓ XML built — ${xml.length.toLocaleString()} chars`);
+      log.append(`✓ Notes: ${Object.keys(s.noteToRR).length} · Core instruments: ${MAPS[s.mapName].core.length}`);
+      downloadText(xml, `${s.presetName}.dspreset`);
+      log.append(`✓ Download started: ${s.presetName}.dspreset`);
+      genBtn.textContent='✓ Done! Download again';
+      genBtn.disabled=false;
+    } catch(e) {
+      log.append(`✗ Error: ${e.message}`);
+      genBtn.textContent='Error — tap to retry'; genBtn.disabled=false;
+    }
+  });
+  el.appendChild(card('Summary', sg));
+  el.appendChild(log);
+  el.appendChild(btnRow(btn('← Back','btn btn-secondary',()=>{presetStep=3;renderPreset();})));
+  el.appendChild(genBtn);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SAMPLE RENAMER WIZARD
+// ═══════════════════════════════════════════════════════════════════
+
+const renameState = {
+  convention: 1, goranVariant:'Standard / Rock / Metal / Mallets',
+  kitName:'My Kit', velocity:127, kbRange:[36,84],
+  hasRR:false, files:[]
+};
+
+let renameStep = 0;
+
+function renderRename() {
+  const container = document.getElementById('tab-renamer');
+  container.innerHTML = '';
+  const steps = [renderR0, renderR1, renderR2, renderR3];
+  const stepTitles = ['Convention','Options','Files','Rename'];
+  const el = document.createElement('div'); el.className='step-content';
+  el.appendChild(stepsBar(4, renameStep, true));
+  el.appendChild(stepLabel(`Step ${renameStep+1} of 4 — ${stepTitles[renameStep]}`));
+  steps[renameStep](el);
+  container.appendChild(el);
+}
+
+function renderR0(el) {
+  const convs = [
+    ['GoranGrooves','01.wav, 02.wav ...'],
+    ['EZdrummer 2','EZ2 Kit Name - Velocity 127 - 036 - c1.wav'],
+    ['Addictive Drums 2','036 - c1.wav'],
+    ['General MIDI','Bass Drum - C1 - 036.wav'],
+    ['Keyboard','Keyboard - C4 - 060.wav']
+  ];
+  const ol = optionList(convs, i=>{renameState.convention=i+1;}, true, renameState.convention-1);
+  el.appendChild(card('Rename TO which convention?', ol));
+  el.appendChild(btnRow(btn('Next: Options →','btn btn-primary gold',()=>{renameStep=1;renderRename();})));
+}
+
+function renderR1(el) {
+  const c = renameState.convention;
+  if (c===1) {
+    const vars = Object.keys(GORAN_MAPS);
+    const ol = optionList(vars, i=>{renameState.goranVariant=vars[i];}, true, vars.indexOf(renameState.goranVariant));
+    el.appendChild(card('GoranGrooves Variant', ol));
+  } else if (c===2) {
+    const kf = field('Kit Name','e.g. EZ2 UK Pop', renameState.kitName, 'text', true);
+    const vf = field('Velocity','127', renameState.velocity, 'number', true);
+    el.appendChild(card('EZdrummer 2 Kit Details', kf, vf));
+    el.querySelector('.btn.btn-primary') || el.appendChild(document.createElement('span'));
+    el._getKitName = ()=>kf.getValue()||'My Kit';
+    el._getVel = ()=>parseInt(vf.getValue())||127;
+  } else if (c===5) {
+    const ol = optionList(KEYBOARD_RANGES.map(([l,lo,hi])=>[l,`MIDI ${lo}–${hi} · ${hi-lo+1} notes`]),
+      i=>{renameState.kbRange=[KEYBOARD_RANGES[i][1],KEYBOARD_RANGES[i][2]];}, true,
+      KEYBOARD_RANGES.findIndex(([,lo,hi])=>lo===renameState.kbRange[0]&&hi===renameState.kbRange[1]));
+    el.appendChild(card('Keyboard Range', ol));
+  } else {
+    const info = document.createElement('div'); info.className='card';
+    info.innerHTML=`<div class="card-title">No options needed</div><div style="color:var(--sub);font-size:13px">This convention is fully determined by the MIDI note number embedded in each filename. Tap Next to select your files.</div>`;
+    el.appendChild(info);
+  }
+  el.appendChild(btnRow(
+    btn('← Back','btn btn-secondary',()=>{renameStep=0;renderRename();}),
+    btn('Next: Files →','btn btn-primary gold',()=>{
+      if(c===2&&el._getKitName){renameState.kitName=el._getKitName();renameState.velocity=el._getVel();}
+      renameStep=2;renderRename();
+    })
+  ));
+}
+
+function renderR2(el) {
+  const dz = dropZone('Select audio files to rename','.wav,.aiff,.aif,.flac,.mp3',
+    files=>{renameState.files=files;log.textContent=`${files.length} files selected`;}, true, true);
+  const rrTog = toggle('Round-Robin Layers','Files have _1/_2/_3 suffix',v=>{renameState.hasRR=v;},true);
+  const log = document.createElement('div'); log.className='log-box gold'; log.textContent='No files selected yet';
+  el.appendChild(card('Sample Files', dz, log));
+  el.appendChild(card('Options', rrTog));
+  el.appendChild(btnRow(
+    btn('← Back','btn btn-secondary',()=>{renameStep=1;renderRename();}),
+    btn('Next: Rename →','btn btn-primary gold',()=>{
+      if(!renameState.files.length){alert('Please select files first.');return;}
+      renameStep=3;renderRename();
+    })
+  ));
+}
+
+function renderR3(el) {
+  const s = renameState;
+  const convNames=['','GoranGrooves','EZdrummer 2','Addictive Drums 2','General MIDI','Keyboard'];
+  const sg = summaryGrid([
+    ['Convention',convNames[s.convention]],
+    ['Files',`${s.files.length} files`],
+    ['Round-Robin',s.hasRR?'Yes':'No'],
+    ...(s.convention===2?[['Kit Name',s.kitName],['Velocity',''+s.velocity]]:[]),
+    ...(s.convention===5?[['Key Range',`MIDI ${s.kbRange[0]}–${s.kbRange[1]}`]]:[])
+  ]);
+  const log = logBox(true);
+  const audioExts = new Set(['.wav','.aiff','.aif','.flac','.mp3']);
+
+  const runBtn = btn('⚡  Rename & Download','btn btn-generate gold', ()=>{
+    runBtn.disabled=true; runBtn.textContent='Processing…';
+    log.textContent='Building rename plan...';
+    const files=[...s.files].filter(f=>audioExts.has('.'+f.name.split('.').pop().toLowerCase()));
+    const plan=[], skipped=[];
+
+    if (s.convention===5) {
+      const [lo,hi]=s.kbRange;
+      const notes=[...Array(hi-lo+1)].map((_,i)=>lo+i);
+      files.forEach((f,i)=>{
+        if(i>=notes.length){skipped.push(f.name);return;}
+        const ext='.'+f.name.split('.').pop().toLowerCase();
+        plan.push({file:f, newName:makeKB(notes[i],null,ext)});
+      });
+    } else {
+      files.forEach(f=>{
+        const ext='.'+f.name.split('.').pop().toLowerCase();
+        const rr=s.hasRR?getRR(f.name):null;
+        let note=detectNote(f.name);
+        if(note===null){skipped.push(f.name);return;}
+        let newName;
+        if(s.convention===1){const gmap=GORAN_MAPS[s.goranVariant];if(!gmap[note]){skipped.push(f.name);return;}newName=makeGoran(gmap[note],rr,ext);}
+        else if(s.convention===2){newName=makeEZ2(s.kitName,s.velocity,note,rr,ext);}
+        else if(s.convention===3){newName=makeAD2(note,rr,ext);}
+        else if(s.convention===4){if(!GM_DRUM_MAP[note]){skipped.push(f.name);return;}newName=makeGM(note,rr,ext);}
+        plan.push({file:f,newName});
+      });
+    }
+
+    log.append(`Plan: ${plan.length} renames · ${skipped.length} skipped`);
+    if(skipped.length) log.append(`Skipped: ${skipped.join(', ')}`);
+
+    // Download renamed files one by one
+    let done=0;
+    if (isIOS) {
+      // iOS: collect all renamed files then share as a batch via Web Share API
+      const renamedFiles = [];
+      plan.forEach(({file, newName}) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          renamedFiles.push(new File([e.target.result], newName, {type: file.type||'audio/wav'}));
+          done++;
+          log.append(`✓ ${newName}`);
+          if (done === plan.length) {
+            runBtn.textContent = `Share ${done} files`;
+            runBtn.disabled = false;
+            runBtn.onclick = async () => {
+              try {
+                if (navigator.canShare && navigator.canShare({files: renamedFiles})) {
+                  await navigator.share({files: renamedFiles, title: 'Renamed Samples'});
+                } else {
+                  log.append('⚠ Share not available — files are ready, try again or use AirDrop.');
+                }
+              } catch(e) { /* cancelled */ }
+            };
+            log.append('Tap "Share files" to save via AirDrop or Files.');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+    } else {
+      plan.forEach(({file,newName})=>{
+        const reader=new FileReader();
+        reader.onload=e=>{
+          const blob=new Blob([e.target.result]);
+          const url=URL.createObjectURL(blob);
+          const a=document.createElement('a'); a.href=url; a.download=newName;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          done++;
+          if(done===plan.length){
+            log.append(`✓ ${done} files downloaded with new names`);
+            runBtn.textContent=`✓ Done — ${done} files`; runBtn.disabled=false;
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+    }
+    if(!plan.length){log.append('Nothing to rename.');runBtn.disabled=false;runBtn.textContent='Rename & Download';}
+
+    // ── Download hihat_notes.txt sidecar ───────────────────────────────────
+    const hhNotes = (HIHAT_NOTES_BY_CONVENTION[s.convention] || []).slice().sort((a,b)=>a-b);
+    if (hhNotes.length) {
+      const sidecarText = [
+        '# Hi-hat choke note numbers for DecentSampler Preset Generator',
+        '# These notes receive tags=hihat in the generated preset.',
+        '# The lowest note acts as Closed HH and chokes the others.',
+        `hihat_notes=${hhNotes.join(',')}`
+      ].join('\n');
+      downloadText(sidecarText, 'hihat_notes.txt');
+      log.append(`✓ hihat_notes.txt — notes: ${hhNotes.join(', ')}`);
+      log.append('  Place this file in your renamed samples folder.');
+    }
+  });
+
+  el.appendChild(card('Summary', sg));
+  el.appendChild(log);
+  el.appendChild(btnRow(btn('← Back','btn btn-secondary',()=>{renameStep=2;renderRename();})));
+  el.appendChild(runBtn);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SYNTH PRESET — DATA
+// ═══════════════════════════════════════════════════════════════════
+
+const SYNTH_KEYBOARD_RANGES = [
+  ["25 keys — C3 to C5",    48,  72],
+  ["32 keys — F2 to C5",    41,  72],
+  ["37 keys — C2 to C5",    36,  72],
+  ["49 keys — C2 to C6",    36,  84],
+  ["61 keys — C2 to C7",    36,  96],
+  ["73 keys — E1 to E7",    28, 100],
+  ["88 keys — A0 to C8",    21, 108],
+  ["Full MIDI — C-1 to G9",  0, 127],
+];
+
+const VELOCITY_SPLITS = {
+  "2 layers — soft / hard":         [[0,63],[64,127]],
+  "3 layers — soft / medium / hard": [[0,42],[43,85],[86,127]],
+  "4 layers — pp / mp / mf / ff":   [[0,31],[32,63],[64,95],[96,127]],
+};
+
+const KNOB_THEMES = {
+  "Teal & Gold":    {main:"#00c896", mod:"#e2b924", fx:"#5588AA"},
+  "Blue & White":   {main:"#00AAFF", mod:"#FFFFFF",  fx:"#AAAAAA"},
+  "Purple & Amber": {main:"#AA44FF", mod:"#FFAA00",  fx:"#AAAAAA"},
+  "Green & Orange": {main:"#00FF00", mod:"#FF8C00",  fx:"#FFAA00"},
+  "Red & Silver":   {main:"#FF4444", mod:"#AAAAAA",  fx:"#FFFFFF"},
+  "Mono White":     {main:"#FFFFFF", mod:"#CCCCCC",  fx:"#AAAAAA"},
+};
+
+const KB_SINGLE_COLOURS = [
+  ["Teal",   "FF00c896"],["Blue",   "FF00AAFF"],["Purple","FFAA44FF"],
+  ["Green",  "FF00AA00"],["Amber",  "FFe2b924"],["Red",   "FFFF4444"],["White",  "FFFFFFFF"],
+];
+
+const GRADIENT_COLOURS = [
+  "FF0044FF","FF0066FF","FF0088FF","FF00AAFF","FF00CCFF","FF00FFCC",
+  "FF00FF88","FF00FF44","FF00FF00","FF44FF00","FF88FF00","FFCCFF00","FFe2b924",
+];
+
+const NOTE_NAMES_SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const ENHARMONIC_MAP = {Db:"C#",Eb:"D#",Fb:"E",Gb:"F#",Ab:"G#",Bb:"A#",Cb:"B"};
+
+// Octave offset: (octave + offset) * 12 + semitone = MIDI note
+// Standard (C4=60): offset = 1  → C4=(4+1)*12=60 ✓
+// BeatMaker 3 / Ableton (C3=60): offset = 2  → C3=(3+2)*12=60 ✓
+// Some hardware (C0=0): offset = 0  → not common but exists
+const OCTAVE_CONVENTIONS = [
+  {label: "Standard  (C4 = MIDI 60)",             desc: "Logic, GarageBand, Kontakt, most DAWs", offset: 1},
+  {label: "BeatMaker 3 / Ableton  (C3 = MIDI 60)", desc: "Intua BeatMaker 3, Ableton Live",        offset: 2},
+  {label: "Yamaha / Roland  (C5 = MIDI 60)",       desc: "Older Yamaha/Roland hardware & software", offset: 0},
+];
+
+// ── Synth note utilities ────────────────────────────────────────────
+
+function midiToNoteName(n) {
+  return NOTE_NAMES_SHARP[n%12] + (Math.floor(n/12)-1);
+}
+
+function noteNameToMidi(token, octaveOffset=1) {
+  const m = token.match(/^([A-Ga-g][#b]?)([-]?\d+)$/);
+  if (!m) return null;
+  let raw = m[1].charAt(0).toUpperCase() + m[1].slice(1);
+  const norm = (ENHARMONIC_MAP[raw] || raw).toUpperCase();
+  const idx  = NOTE_NAMES_SHARP.indexOf(norm);
+  if (idx < 0) return null;
+  const midi = (parseInt(m[2]) + octaveOffset) * 12 + idx;
+  return (midi >= 0 && midi <= 127) ? midi : null;
+}
+
+function detectSynthNote(name, octaveOffset=1) {
+  // Strip extension
+  let base = name.replace(/\.[^.]+$/, '');
+  // Strip named velocity labels but keep numbers
+  base = base.replace(/[_\-](soft|med|medium|hard|pp|mp|mf|ff|piano|forte|pianissimo)\b.*/i, '');
+  base = base.replace(/[_\-](vel|v|velocity)\d+/ig, '');
+  base = base.replace(/[_\-]layer\d+/ig, '');
+
+  // 1. 3-digit MIDI number (last occurrence) — octave-convention-independent
+  const m3 = find3DigitMidi(base);
+  if (m3.length) return m3[m3.length-1];
+
+  // 2. Note name with octave (supports C-1 negative) — uses octave convention
+  const mn = base.match(/([A-Ga-g][#b]?)([-]?\d+)/);
+  if (mn) { const n=noteNameToMidi(mn[0], octaveOffset); if(n!==null) return n; }
+
+  // 3. 1-2 digit prefix
+  const mp = base.match(/^0*(\d{1,2})[-_\s]/);
+  if (mp) { const n=parseInt(mp[1]); if(n>=0&&n<=127) return n; }
+
+  return null;
+}
+
+function detectVelocityLayer(name) {
+  const b = name.replace(/\.[^.]+$/,'').toLowerCase();
+  if (/(^|[_\-\s])(pp|pianissimo)/.test(b)) return 0;
+  if (/(^|[_\-\s])(soft|piano\b|p\b)/.test(b)) return 0;
+  if (/(^|[_\-\s])(mp|mezzo.?p)/.test(b)) return 1;
+  if (/(^|[_\-\s])(med|medium|mf|mid\b)/.test(b)) return 1;
+  if (/(^|[_\-\s])(hard|forte|ff\b|loud)/.test(b)) return 2;
+  if (/(^|[_\-\s])(f\b)/.test(b)) return 2;
+  const mv = b.match(/[_\-](vel|v|velocity)(\d+)/);
+  if (mv) { const v=parseInt(mv[2]); return v<=42?0:v<=85?1:2; }
+  const ml = b.match(/[_\-](\d)$/);
+  if (ml) return parseInt(ml[1])-1;
+  return null;
+}
+
+function buildOctaveRanges(noteToFile, kbLo, kbHi) {
+  const roots = Object.keys(noteToFile).map(Number).sort((a,b)=>a-b);
+  return roots.map((root,i) => ({
+    lo:   i===0 ? kbLo : root,
+    root: root,
+    hi:   i<roots.length-1 ? roots[i+1]-1 : kbHi,
+    file: noteToFile[root],
+  }));
+}
+
+
+// ── BeatMaker 3 (.bmk3) parser ────────────────────────────────────────────────
+function parseBmk3(arrayBuffer) {
+  // BM3 files are Protocol Buffers with magic header '3KMB'
+  // We extract sample info by scanning printable ASCII strings
+  const bytes = new Uint8Array(arrayBuffer);
+  const magic = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+  if (magic !== '3KMB') throw new Error('Not a BeatMaker 3 file (bad header)');
+
+  // Extract all printable ASCII runs of 4+ chars
+  const strings = [];
+  let run = '';
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    if (b >= 0x20 && b <= 0x7e) {
+      run += String.fromCharCode(b);
+    } else {
+      if (run.length >= 4) strings.push(run);
+      run = '';
+    }
+  }
+  if (run.length >= 4) strings.push(run);
+
+  // Find sample paths: strings containing 'samples/' and ending in audio extension
+  const audioExts = ['.wav','.aif','.aiff','.mp3','.flac'];
+  const seen = new Set();
+  const filenames = [];
+  for (const s of strings) {
+    const t = s.trim();
+    const idx = t.indexOf('samples/');
+    if (idx >= 0) {
+      const fname = t.slice(idx + 8).trim();
+      if (audioExts.some(e => fname.toLowerCase().endsWith(e)) && !seen.has(fname)) {
+        seen.add(fname);
+        filenames.push(fname);
+      }
+    }
+  }
+
+  // Parse filenames: InstrumentName-NoteName-XXXX.ext
+  // BeatMaker uses C3=60 (Ableton convention): midi = (octave+2)*12 + semitone
+  const noteNames = {C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
+  const notePat = /-([A-G][#b]?\d+)-[A-Z0-9]{4}\.[a-zA-Z]+$/;
+
+  function bmNoteToMidi(noteStr) {
+    const m = noteStr.match(/^([A-G][#b]?)(-?\d+)$/);
+    if (!m) return null;
+    const semitone = noteNames[m[1]];
+    if (semitone === undefined) return null;
+    return (parseInt(m[2]) + 2) * 12 + semitone;
+  }
+
+  const instruments = {};  // { instrName: { midi: filename } }
+  const unmatched = [];
+
+  for (const fname of filenames) {
+    const m = fname.match(notePat);
+    if (!m) { unmatched.push(fname); continue; }
+    const midi = bmNoteToMidi(m[1]);
+    if (midi === null) { unmatched.push(fname); continue; }
+    // Instrument name = everything before -NoteName-ID.ext
+    const instrName = fname.slice(0, fname.length - m[0].length).trim();
+    if (!instruments[instrName]) instruments[instrName] = {};
+    instruments[instrName][midi] = fname;
+  }
+
+  return { instruments, unmatched };
+}
+
+function scanSynthFiles(files, mode, octaveOffset=1) {
+  const audioExts = new Set(['.wav','.aiff','.aif','.flac','.mp3']);
+  const matched = [], unmatched = [];
+  const noteToFile = {}, noteToLayers = {};
+
+  for (const f of files) {
+    const ext = '.'+f.name.split('.').pop().toLowerCase();
+    if (!audioExts.has(ext)) continue;
+    const note = detectSynthNote(f.name, octaveOffset);
+    if (note === null) { unmatched.push(f); continue; }
+
+    if (mode === 'velocity') {
+      const layer = detectVelocityLayer(f.name) ?? 0;
+      if (!noteToLayers[note]) noteToLayers[note] = {};
+      noteToLayers[note][layer] = f;
+    } else {
+      if (!noteToFile[note]) { noteToFile[note] = f; matched.push(f.name); }
+    }
+  }
+
+  // Flatten velocity layers ordered 0,1,2,...
+  const noteToLayersOrdered = {};
+  for (const [note, layers] of Object.entries(noteToLayers)) {
+    const maxLayer = Math.max(...Object.keys(layers).map(Number));
+    noteToLayersOrdered[note] = Array.from({length:maxLayer+1}, (_,i) => layers[i]||null);
+    matched.push(...Object.values(layers).map(f=>f.name));
+  }
+
+  return { noteToFile, noteToLayers: noteToLayersOrdered, matched, unmatched };
+}
+
+// ── Synth XML builder ───────────────────────────────────────────────
+
+function buildSynthPresetXML(cfg) {
+  const {presetName, mode, noteToFile, noteToLayers, zones,
+         velSplits, theme, textColor, kbPalette, kbSingleColour,
+         kbLo, kbHi, loopEnabled} = cfg;
+
+  const L = [];
+  L.push('<?xml version="1.0" encoding="UTF-8"?>');
+  L.push('<DecentSampler minVersion="1.15.0">');
+  L.push('  <ui width="812" height="375" bgImage="image.png">');
+  L.push('    <tab name="main">');
+
+  // Divider between rows
+  L.push('      <line x1="20" y1="185" x2="792" y2="185" lineColor="#33FFFFFF" lineThickness="1"/>');
+
+  // Row 1: Volume, Pan, Attack, Decay, Sustain, Release
+  const r1 = [
+    {lb:"Volume",   pt:"float",   mn:"0",    mx:"1",   vl:"1",   bt:"amp",    bp:"0", bparam:"AMP_VOLUME",    tr:null,     col:theme.main},
+    {lb:"Pan",      pt:"float",   mn:"-100", mx:"100", vl:"0",   bt:"general",bp:"0", bparam:"PAN",           tr:"linear", col:theme.main},
+    {lb:"Attack",   pt:"float",   mn:"0",    mx:"4",   vl:"0",   bt:"amp",    bp:"0", bparam:"ENV_ATTACK",    tr:null,     col:theme.mod},
+    {lb:"Decay",    pt:"float",   mn:"0",    mx:"4",   vl:"0",   bt:"amp",    bp:"0", bparam:"ENV_DECAY",     tr:null,     col:theme.mod},
+    {lb:"Sustain",  pt:"float",   mn:"0",    mx:"1",   vl:"1",   bt:"amp",    bp:"0", bparam:"ENV_SUSTAIN",   tr:null,     col:theme.mod},
+    {lb:"Release",  pt:"float",   mn:"0",    mx:"20",  vl:"0.5", bt:"amp",    bp:"0", bparam:"ENV_RELEASE",   tr:null,     col:theme.mod},
+  ];
+  const r2 = [
+    {lb:"Cutoff",    pt:"float",   mn:"0",  mx:"1",   vl:"1", bt:"effect",bp:"0",bparam:"FX_FILTER_FREQUENCY",tr:"table",  col:theme.fx},
+    {lb:"Resonance", pt:"float",   mn:"0",  mx:"1",   vl:"0", bt:"effect",bp:"0",bparam:"FX_FILTER_RESONANCE",tr:null,     col:theme.fx},
+    {lb:"LFO Rate",  pt:"float",   mn:"0",  mx:"10",  vl:"2", bt:"lfo",   bp:"0",bparam:"LFO_RATE",           tr:null,     col:theme.mod},
+    {lb:"LFO Depth", pt:"float",   mn:"0",  mx:"1",   vl:"0", bt:"lfo",   bp:"0",bparam:"LFO_DEPTH",          tr:null,     col:theme.mod},
+    {lb:"Vibrato",   pt:"float",   mn:"0",  mx:"1",   vl:"0", bt:"effect",bp:"0",bparam:"FX_MOD_DEPTH",       tr:null,     col:theme.mod},
+    {lb:"Chorus",    pt:"float",   mn:"0",  mx:"1",   vl:"0", bt:"effect",bp:"1",bparam:"FX_MIX",             tr:null,     col:theme.fx},
+    {lb:"Reverb",    pt:"percent", mn:"0",  mx:"100", vl:"0", bt:"effect",bp:"2",bparam:"FX_REVERB_WET_LEVEL",tr:"linear", col:theme.fx},
+  ];
+
+  const kw=90, gap=12;
+  const r1total=r1.length*(kw+gap)-gap, r2total=r2.length*(kw+gap)-gap;
+  const r1x=Math.floor((812-r1total)/2), r2x=Math.floor((812-r2total)/2);
+
+  function writeKnob(x,y,k) {
+    L.push(`      <labeled-knob x="${x}" y="${y}" width="${kw}" textSize="13" textColor="${textColor}" trackForegroundColor="${k.col}" trackBackgroundColor="#e4f1eb" label="${k.lb}" type="${k.pt}" minValue="${k.mn}" maxValue="${k.mx}" value="${k.vl}">`);
+    if (k.tr==='table') {
+      L.push(`        <binding type="${k.bt}" level="instrument" position="${k.bp}" parameter="${k.bparam}" translation="table" translationTable="0,33;0.3,150;0.4,450;0.5,1100;0.7,4100;0.9,11000;1.0001,22000"/>`);
+    } else if (k.tr==='linear') {
+      const [omin,omax] = k.lb==='Pan' ? ['-100','100'] : ['0','1'];
+      L.push(`        <binding type="${k.bt}" level="instrument" position="${k.bp}" parameter="${k.bparam}" translation="linear" translationOutputMin="${omin}" translationOutputMax="${omax}"/>`);
+    } else {
+      L.push(`        <binding type="${k.bt}" level="instrument" position="${k.bp}" parameter="${k.bparam}"/>`);
+    }
+    L.push('      </labeled-knob>');
+  }
+
+  r1.forEach((k,i) => writeKnob(r1x + i*(kw+gap), 20,  k));
+  r2.forEach((k,i) => writeKnob(r2x + i*(kw+gap), 195, k));
+
+  L.push('    </tab>');
+
+  // Keyboard colours
+  if (kbPalette !== 'none') {
+    L.push('    <keyboard>');
+    if (kbPalette === 'single' && kbSingleColour) {
+      L.push(`      <color loNote="${kbLo}" hiNote="${kbHi}" color="${kbSingleColour}"/>`);
+    } else if (kbPalette === 'gradient') {
+      const span = kbHi - kbLo;
+      const nc = GRADIENT_COLOURS.length;
+      for (let note=kbLo; note<=kbHi; note++) {
+        const idx = Math.min(Math.floor(((note-kbLo)/Math.max(span,1))*nc), nc-1);
+        L.push(`      <color loNote="${note}" hiNote="${note}" color="${GRADIENT_COLOURS[idx]}"/>`);
+      }
+    }
+    L.push('    </keyboard>');
+  }
+
+  L.push('  </ui>');
+
+  // Groups
+  const loopAttr = loopEnabled ? ' loopCrossfadeLength="0.001" loopStart="0" loopEnd="-1"' : '';
+  L.push('  <groups attack="0.000" decay="0.00" sustain="1.0" release="0.50" volume="-3dB" glideTime="0.0">');
+
+  if (mode === 'single') {
+    L.push('    <group name="main" volume="1.0">');
+    Object.keys(noteToFile).map(Number).sort((a,b)=>a-b).forEach(note => {
+      L.push(`      <sample loNote="${kbLo}" hiNote="${kbHi}" rootNote="${note}" path="${noteToFile[note].name}"${loopAttr}/>`);
+    });
+    L.push('      <effects/>'); L.push('    </group>');
+
+  } else if (mode === 'perkey') {
+    // Each sample maps ONLY to its exact root note — lo=hi=root
+    L.push('    <group name="main" volume="1.0">');
+    Object.keys(noteToFile).map(Number).sort((a,b)=>a-b).forEach(note => {
+      L.push(`      <sample loNote="${note}" hiNote="${note}" rootNote="${note}" path="${noteToFile[note].name}"${loopAttr}/>`);
+    });
+    L.push('      <effects/>'); L.push('    </group>');
+
+  } else if (mode === 'perkeystretch') {
+    // Each sample stretches from its root up to (next root - 1), regardless of interval
+    const ranges = buildOctaveRanges(Object.fromEntries(Object.entries(noteToFile)), kbLo, kbHi);
+    L.push('    <group name="main" volume="1.0">');
+    ranges.forEach(({lo,root,hi,file}) => {
+      L.push(`      <sample loNote="${lo}" hiNote="${hi}" rootNote="${root}" path="${typeof file === 'string' ? file : file.name}"${loopAttr}/>`);
+    });
+    L.push('      <effects/>'); L.push('    </group>');
+
+  } else if (mode === 'octave' || mode === 'spread') {
+    // octave and spread both fill gaps — samples stretch to cover up to the next root
+    const ranges = buildOctaveRanges(Object.fromEntries(Object.entries(noteToFile)), kbLo, kbHi);
+    L.push('    <group name="main" volume="1.0">');
+    ranges.forEach(({lo,root,hi,file}) => {
+      L.push(`      <sample loNote="${lo}" hiNote="${hi}" rootNote="${root}" path="${typeof file === 'string' ? file : file.name}"${loopAttr}/>`);
+    });
+    L.push('      <effects/>'); L.push('    </group>');
+
+  } else if (mode === 'velocity') {
+    const nLayers = Math.max(...Object.values(noteToLayers).map(l=>l.length));
+    const splits  = velSplits.slice(0, nLayers);
+    const names   = ['Soft','Medium','Hard','FF'];
+    splits.forEach(([vlo,vhi], li) => {
+      L.push(`    <group name="${names[li]||'Layer'+(li+1)}" volume="1.0">`);
+      Object.keys(noteToLayers).map(Number).sort((a,b)=>a-b).forEach(note => {
+        const layers = noteToLayers[note];
+        const f = layers[li] || layers[layers.length-1];
+        if (!f) return;
+        const hasMany = Object.keys(noteToLayers).length > 1;
+        const lo = hasMany ? note : kbLo;
+        const hi = hasMany ? note : kbHi;
+        L.push(`      <sample loNote="${lo}" hiNote="${hi}" rootNote="${note}" loVelocity="${vlo}" hiVelocity="${vhi}" path="${f.name}"${loopAttr}/>`);
+      });
+      L.push('      <effects/>'); L.push('    </group>');
+    });
+
+  } else if (mode === 'multitimbral') {
+    zones.forEach(z => {
+      const safe = z.name.replace(/[^A-Za-z0-9_]/g,'_');
+      L.push(`    <group name="${safe}" volume="1.0">`);
+      (Array.isArray(z.files) ? z.files : [z.files]).forEach(f => {
+        L.push(`      <sample loNote="${z.lo}" hiNote="${z.hi}" rootNote="${z.root}" path="${f.name}"${loopAttr}/>`);
+      });
+      L.push('      <effects/>'); L.push('    </group>');
+    });
+  }
+
+  L.push('  </groups>');
+  L.push('  <effects>');
+  L.push('    <effect type="lowpass" frequency="22000.0" resonance="0.7"/>');
+  L.push('    <effect type="chorus" mix="0.0" modDepth="0.2" modRate="0.2"/>');
+  L.push('    <effect type="reverb" wetLevel="0.0" roomSize="0.8" damping="0.5"/>');
+  L.push('  </effects>');
+  L.push('  <midi>');
+  L.push('    <cc number="1"><binding type="effect" level="instrument" position="0" parameter="FX_FILTER_FREQUENCY" translation="linear" translationOutputMin="0" translationOutputMax="1"/></cc>');
+  L.push('    <cc number="74"><binding type="effect" level="instrument" position="0" parameter="FX_FILTER_FREQUENCY" translation="linear" translationOutputMin="0" translationOutputMax="1"/></cc>');
+  L.push('    <cc number="91"><binding type="effect" level="instrument" position="2" parameter="FX_REVERB_WET_LEVEL" translation="linear" translationOutputMin="0" translationOutputMax="1"/></cc>');
+  L.push('    <cc number="93"><binding type="effect" level="instrument" position="1" parameter="FX_MIX" translation="linear" translationOutputMin="0" translationOutputMax="1"/></cc>');
+  L.push('  </midi>');
+  L.push('</DecentSampler>');
+  return L.join('\n');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SYNTH PRESET WIZARD
+// ═══════════════════════════════════════════════════════════════════
+
+const synthState = {
+  mode: 'single', kbLo: 36, kbHi: 84,
+  octaveOffset: 1, octaveConvIdx: 0,
+  files: [], noteToFile: {}, noteToLayers: {}, unmatched: [],
+  zones: [],
+  velSplits: [[0,42],[43,85],[86,127]], velPreset: '3 layers — soft / medium / hard',
+  presetName: '',
+  theme: KNOB_THEMES['Teal & Gold'], themeName: 'Teal & Gold',
+  textColor: '#000000',
+  kbPalette: 'gradient', kbSingleColour: null,
+  loopEnabled: false,
+  // BeatMaker 3 import
+  importSource: 'folder',   // 'folder' | 'bmk3'
+  bmk3Instruments: {},      // { instrName: { midi: filename } }
+  bmk3ChosenInstr: null,    // chosen instrument name
+};
+
+let synthStep = 0;
+
+function renderSynth() {
+  const container = document.getElementById('tab-synth');
+  container.innerHTML = '';
+  const steps = [renderS0, renderS1, renderS2, renderS3, renderS4, renderS5];
+  const titles = ['Mode','Key Range','Samples','Style','Colours','Generate'];
+  const el = document.createElement('div'); el.className='step-content';
+  el.appendChild(stepsBar(6, synthStep, false, '#aa44ff'));
+  el.appendChild(stepLabel(`Step ${synthStep+1} of 6 — ${titles[synthStep]}`));
+  steps[synthStep](el);
+  container.appendChild(el);
+}
+
+// Step 0: Mode + Octave Convention
+function renderS0(el) {
+  // ── 1. Import source ────────────────────────────────────────────────────────
+  const srcOl = optionList(
+    [['Folder of sample files', 'Select a folder of .wav / .aif files'],
+     ['BeatMaker 3 preset',     'Import a .bmk3 file — note mappings auto-detected']],
+    i => { synthState.importSource = i===0 ? 'folder' : 'bmk3'; synthStep=0; renderSynth(); },
+    false, synthState.importSource==='bmk3' ? 1 : 0
+  );
+  el.appendChild(card('Import Source', srcOl));
+
+  // ── 2. Preset mode (shown for BOTH paths) ───────────────────────────────────
+  const modes = [
+    ['Single',            'One sample pitched across the full keyboard'],
+    ['Per Key — exact',   'Each sample plays only its exact root note — other keys silent'],
+    ['Per Key — spread',  'Each sample stretches to fill the gap up to the next sample'],
+    ['Octave',            'One sample per octave — each stretches root → next octave - 1'],
+    ['Spread',            'Samples on any notes, each fills the gap to the next sample'],
+    ['Velocity Layers',   'Multiple samples per note split by velocity (soft/med/hard)'],
+    ['Multi-zone',        'Different sounds across key zones (bass / mid / high)'],
+  ];
+  const modeKeys = ['single','perkey','perkeystretch','octave','spread','velocity','multitimbral'];
+  const ol = optionList(modes, i => { synthState.mode = modeKeys[i]; }, false,
+    modeKeys.indexOf(synthState.mode));
+  el.appendChild(card('Preset Mode', ol));
+
+  // ── 3a. Folder path: octave convention ──────────────────────────────────────
+  if (synthState.importSource === 'folder') {
+    const convOl = optionList(
+      OCTAVE_CONVENTIONS.map(cv=>[cv.label, cv.desc]),
+      i => { synthState.octaveConvIdx=i; synthState.octaveOffset=OCTAVE_CONVENTIONS[i].offset; },
+      false, synthState.octaveConvIdx
+    );
+    el.appendChild(card('Octave Convention — which app did your samples come from?', convOl));
+    el.appendChild(btnRow(btn('Next: Key Range →','btn btn-primary', ()=>{synthStep=1;renderSynth();})));
+
+  // ── 3b. BeatMaker path: .bmk3 file picker + instrument chooser ─────────────
+  } else {
+    const bmWrap = document.createElement('div'); bmWrap.style.cssText='display:flex;flex-direction:column;gap:12px;';
+
+    const bmInp = document.createElement('input');
+    bmInp.type='file'; bmInp.accept='.bmk3'; bmInp.style.display='none';
+    const bmPickBtn = btn('📂  Choose .bmk3 file','btn btn-secondary');
+    const bmStatus = document.createElement('div');
+    bmStatus.style.cssText='font-size:13px;color:var(--muted);margin-top:2px;';
+    bmStatus.textContent = synthState.bmk3ChosenInstr ? `Instrument: ${synthState.bmk3ChosenInstr}` : 'No file selected';
+    const bmLog = document.createElement('div');
+    bmLog.className='log-box';
+    bmLog.textContent = synthState.bmk3ChosenInstr
+      ? `✓  ${synthState.bmk3ChosenInstr}  loaded`
+      : 'Select a .bmk3 file to import. Octave convention (C3=60) is auto-detected.';
+
+    const instrWrap = document.createElement('div'); instrWrap.style.display='none';
+
+    function showInstruments(instruments) {
+      instrWrap.innerHTML='';
+      const names = Object.keys(instruments);
+      if (!names.length) { bmLog.textContent='No samples found — is this a BeatMaker 3 instrument preset?'; return; }
+      const instrOl = optionList(
+        names.map(n => {
+          const mids = Object.keys(instruments[n]).map(Number);
+          return [n, `${mids.length} samples · MIDI ${Math.min(...mids)}–${Math.max(...mids)}`];
+        }),
+        i => {
+          const chosen = instruments[names[i]];
+          synthState.bmk3ChosenInstr = names[i];
+          synthState.noteToFile = {};
+          Object.entries(chosen).forEach(([midi, fname]) => { synthState.noteToFile[parseInt(midi)] = fname; });
+          // BM always Ableton/C3=60 convention; default mode to perkeystretch
+          if (synthState.mode === 'single') synthState.mode = 'perkeystretch';
+          synthState.octaveOffset = 1; synthState.octaveConvIdx = 0;
+          bmStatus.textContent = `Instrument: ${names[i]}`;
+          bmLog.textContent = `✓  ${names[i]}  —  ${Object.keys(chosen).length} samples loaded`;
+        },
+        false, names.indexOf(synthState.bmk3ChosenInstr)
+      );
+      instrWrap.appendChild(instrOl);
+      instrWrap.style.display='';
+    }
+
+    if (Object.keys(synthState.bmk3Instruments).length) showInstruments(synthState.bmk3Instruments);
+
+    bmPickBtn.addEventListener('click', () => bmInp.click());
+    bmInp.addEventListener('change', () => {
+      const file = bmInp.files[0]; if (!file) return;
+      bmLog.textContent=`Parsing ${file.name} ...`;
+      bmStatus.textContent=file.name;
+      synthState.bmk3ChosenInstr=null; synthState.bmk3Instruments={};
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const {instruments, unmatched} = parseBmk3(e.target.result);
+          synthState.bmk3Instruments = instruments;
+          const count = Object.keys(instruments).length;
+          if (!count) { bmLog.textContent='No samples found. Is this a BeatMaker 3 instrument preset?'; return; }
+          const un = unmatched.length ? `  ·  ${unmatched.length} unmatched` : '';
+          bmLog.textContent = `Found ${count} instrument${count>1?'s':''}${un}`;
+          showInstruments(instruments);
+          if (count === 1) {
+            const only = Object.keys(instruments)[0];
+            const chosen = instruments[only];
+            synthState.bmk3ChosenInstr = only;
+            synthState.noteToFile = {};
+            Object.entries(chosen).forEach(([midi,fname]) => { synthState.noteToFile[parseInt(midi)]=fname; });
+            if (synthState.mode==='single') synthState.mode='perkeystretch';
+            synthState.octaveOffset=1; synthState.octaveConvIdx=0;
+            bmStatus.textContent=`Instrument: ${only}`;
+            bmLog.textContent=`✓  ${only}  —  ${Object.keys(chosen).length} samples loaded (auto-selected)`;
+          }
+        } catch(err) { bmLog.textContent=`Error: ${err.message}`; }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    bmWrap.appendChild(bmPickBtn);
+    bmWrap.appendChild(bmStatus);
+    bmWrap.appendChild(bmInp);
+    bmWrap.appendChild(instrWrap);
+    bmWrap.appendChild(bmLog);
+    el.appendChild(card('BeatMaker 3 Import', bmWrap));
+
+    const nextBtn = btn('Next: Key Range →','btn btn-primary', () => {
+      if (!synthState.bmk3ChosenInstr) { bmLog.textContent='Please select an instrument first.'; return; }
+      synthStep=1; renderSynth();
+    });
+    el.appendChild(btnRow(nextBtn));
+  }
+}
+
+
+// Step 1: Keyboard range + velocity splits if needed
+function renderS1(el) {
+  const rangeOl = optionList(
+    SYNTH_KEYBOARD_RANGES.map(([l,lo,hi])=>[l,`MIDI ${lo}–${hi} · ${hi-lo+1} notes`]),
+    i => { synthState.kbLo=SYNTH_KEYBOARD_RANGES[i][1]; synthState.kbHi=SYNTH_KEYBOARD_RANGES[i][2]; },
+    false,
+    SYNTH_KEYBOARD_RANGES.findIndex(([,lo,hi])=>lo===synthState.kbLo&&hi===synthState.kbHi)
+  );
+  el.appendChild(card('Keyboard Range', rangeOl));
+
+  if (synthState.mode === 'velocity') {
+    const vsKeys = Object.keys(VELOCITY_SPLITS);
+    const vsOl = optionList(
+      vsKeys.map(k=>[k, VELOCITY_SPLITS[k].map(([l,h])=>`${l}-${h}`).join('  ·  ')]),
+      i => { synthState.velPreset=vsKeys[i]; synthState.velSplits=VELOCITY_SPLITS[vsKeys[i]]; },
+      false, vsKeys.indexOf(synthState.velPreset)
+    );
+    el.appendChild(card('Velocity Split', vsOl));
+  }
+
+  el.appendChild(btnRow(
+    btn('← Back','btn btn-secondary',()=>{synthStep=0;renderSynth();}),
+    btn(synthState.importSource==='bmk3'?'Next: Style →':'Next: Samples →','btn btn-primary',()=>{synthStep=synthState.importSource==='bmk3'?3:2;renderSynth();})
+  ));
+}
+
+// Step 2: File selection
+function renderS2(el) {
+  const isMulti = synthState.mode === 'multitimbral';
+  const log = document.createElement('div'); log.className='log-box'; log.textContent='No files selected yet';
+  const chips = document.createElement('div'); chips.className='file-chips';
+
+  const dz = dropZone(
+    synthState.mode==='single' ? 'Select your sample file(s)' : 'Select all sample files',
+    '.wav,.aiff,.aif,.flac,.mp3',
+    files => {
+      synthState.files = files;
+      const {noteToFile, noteToLayers, matched, unmatched} = scanSynthFiles(files, synthState.mode, synthState.octaveOffset);
+      synthState.noteToFile   = noteToFile;
+      synthState.noteToLayers = noteToLayers;
+      synthState.unmatched    = unmatched;
+
+      const noteCount = synthState.mode==='velocity'
+        ? Object.keys(noteToLayers).length
+        : Object.keys(noteToFile).length;
+
+      log.textContent = `✓ ${matched.length} files matched · ${noteCount} notes · ${unmatched.length} unmatched`;
+      chips.innerHTML = matched.slice(0,20).map(f=>`<div class="chip matched">${f}</div>`).join('') +
+        unmatched.map(f=>`<div class="chip unmatched">⚠ ${f.name}</div>`).join('') +
+        (matched.length>20?`<div class="chip">+${matched.length-20} more</div>`:'');
+    }
+  );
+
+  el.appendChild(card('Sample Files', dz, log, chips));
+
+  // Multi-zone builder
+  if (isMulti) {
+    const zoneCard = document.createElement('div'); zoneCard.className='card';
+    zoneCard.innerHTML='<div class="card-title">Key Zones</div>';
+    const zoneList = document.createElement('div'); zoneList.className='summary-grid'; zoneList.id='s-zone-list';
+    zoneCard.appendChild(zoneList);
+
+    const addBtn = btn('+ Add Zone','btn btn-secondary', () => {
+      const name  = prompt('Zone name (e.g. Bass, Mid, High):');
+      if (!name) return;
+      const loRaw = prompt('Lo note (MIDI number or note name e.g. C2):');
+      const hiRaw = prompt('Hi note (MIDI number or note name e.g. B3):');
+      const rtRaw = prompt('Root note (MIDI number or note name):');
+      const parseN = r => { const n=parseInt(r); return isNaN(n)?noteNameToMidi(r.trim()):n; };
+      const lo=parseN(loRaw), hi=parseN(hiRaw), root=parseN(rtRaw);
+      if ([lo,hi,root].some(n=>n===null||n===undefined||isNaN(n))) { alert('Could not parse notes.'); return; }
+      // Pick files from already-selected
+      const available = [...synthState.files];
+      const fileNames = available.map((f,i)=>`${i+1}. ${f.name}`).join('\n');
+      const selRaw = prompt(`Files for zone "${name}" (comma-separated numbers):\n${fileNames}`);
+      if (!selRaw) return;
+      const selected = selRaw.split(',').map(s=>{const i=parseInt(s.trim())-1;return available[i];}).filter(Boolean);
+      synthState.zones.push({name, lo, hi, root, files: selected});
+      renderZoneList();
+    });
+    zoneCard.appendChild(addBtn);
+    el.appendChild(zoneCard);
+
+    function renderZoneList() {
+      const zl = document.getElementById('s-zone-list');
+      if (!zl) return;
+      zl.innerHTML = synthState.zones.map((z,i) =>
+        `<div class="summary-row">
+          <span class="summary-key">${z.name}</span>
+          <span class="summary-val">${midiToNoteName(z.lo)}–${midiToNoteName(z.hi)} · root ${midiToNoteName(z.root)} · ${z.files.length} file(s)</span>
+        </div>`
+      ).join('');
+    }
+    renderZoneList();
+  }
+
+  el.appendChild(btnRow(
+    btn('← Back','btn btn-secondary',()=>{synthStep=1;renderSynth();}),
+    btn('Next: Style →','btn btn-primary',()=>{
+      if (!synthState.files.length&&synthState.zones.length===0){alert('Please select sample files first.');return;}
+      synthStep=3;renderSynth();
+    })
+  ));
+}
+
+// Step 3: Style
+function renderS3(el) {
+  // Theme picker
+  const themeOl = optionList(
+    Object.entries(KNOB_THEMES).map(([name,t])=>[name,`Main ${t.main} · Mod ${t.mod} · FX ${t.fx}`]),
+    i => { const k=Object.keys(KNOB_THEMES)[i]; synthState.themeName=k; synthState.theme=KNOB_THEMES[k]; },
+    false, Object.keys(KNOB_THEMES).indexOf(synthState.themeName)
+  );
+
+  // Text colour
+  const textSeg = segCtrl(['Black Labels','White Labels'],
+    i => { synthState.textColor = i===0?'#000000':'#FFFFFF'; },
+    synthState.textColor==='#000000'?0:1
+  );
+
+  // Keyboard palette
+  const palOl = optionList(
+    [['Gradient — low to high','Blue → teal → green → amber across the keyboard'],
+     ['Single colour — all notes','One colour for all mapped keys'],
+     ['No colour','Default DecentSampler keyboard']],
+    i => { synthState.kbPalette = ['gradient','single','none'][i]; },
+    false, ['gradient','single','none'].indexOf(synthState.kbPalette)
+  );
+
+  // Loop toggle
+  const loopTog = toggle('Sample Looping','Enable for sustained pads and strings',
+    v => { synthState.loopEnabled=v; }, false, synthState.loopEnabled);
+
+  el.appendChild(card('Knob Colour Theme', themeOl));
+  el.appendChild(card('Knob Label Colour', textSeg));
+  el.appendChild(card('Keyboard Palette', palOl));
+  el.appendChild(card('Playback', loopTog));
+
+  el.appendChild(btnRow(
+    btn('← Back','btn btn-secondary',()=>{synthStep=synthState.importSource==='bmk3'?1:2;renderSynth();}),
+    btn('Next: Keyboard Colour →','btn btn-primary',()=>{synthStep=4;renderSynth();})
+  ));
+}
+
+// Step 4: Single colour picker (only if palette = single) + preset name
+function renderS4(el) {
+  if (synthState.kbPalette === 'single') {
+    const swatches = swatchPicker(
+      KB_SINGLE_COLOURS.map(([n,c])=>[n,'#'+c.slice(2)]),
+      i => { synthState.kbSingleColour = KB_SINGLE_COLOURS[i][1]; },
+      synthState.kbSingleColour
+        ? KB_SINGLE_COLOURS.findIndex(([,c])=>c===synthState.kbSingleColour)
+        : 0
+    );
+    if (!synthState.kbSingleColour) synthState.kbSingleColour = KB_SINGLE_COLOURS[0][1];
+    el.appendChild(card('Keyboard Single Colour', swatches));
+  } else {
+    const info = document.createElement('div'); info.className='card';
+    const label = synthState.kbPalette==='gradient'
+      ? 'Gradient palette selected — blue → teal → amber across the key range.'
+      : 'No keyboard colouring — default DecentSampler appearance.';
+    info.innerHTML=`<div class="card-title">Keyboard Colour</div><div style="color:var(--sub);font-size:13px">${label}</div>`;
+    el.appendChild(info);
+  }
+
+  const nameF = field('Preset Name','e.g. Juno Pad, Rhodes, String Ensemble', synthState.presetName);
+  el.appendChild(card('Preset Name', nameF));
+
+  el.appendChild(btnRow(
+    btn('← Back','btn btn-secondary',()=>{synthStep=3;renderSynth();}),
+    btn('Next: Summary →','btn btn-primary',()=>{
+      synthState.presetName = nameF.getValue() || (synthState.importSource==='bmk3' ? (synthState.bmk3ChosenInstr||'').replace(/-/g,' ') : '') || synthState.files[0]?.name.replace(/\.[^.]+$/,'') || 'My Synth';
+      synthStep=5; renderSynth();
+    })
+  ));
+}
+
+// Step 5: Summary + Generate
+function renderS5(el) {
+  const s = synthState;
+  const modeLabels = {single:'Single',perkey:'Per Key — exact',perkeystretch:'Per Key — spread',octave:'Octave',spread:'Spread',velocity:'Velocity Layers',multitimbral:'Multi-zone'};
+  const noteCount = s.mode==='velocity' ? Object.keys(s.noteToLayers).length : Object.keys(s.noteToFile).length;
+  const layerCount = s.mode==='velocity' ? Math.max(...Object.values(s.noteToLayers).map(l=>l.length),1) : null;
+
+  const rows = [
+    ['Mode',        modeLabels[s.mode]],
+    ['Preset Name', s.presetName],
+    ['Octave Conv', OCTAVE_CONVENTIONS[s.octaveConvIdx].label],
+    ['Key Range',   `MIDI ${s.kbLo}–${s.kbHi}  (${midiToNoteName(s.kbLo)} – ${midiToNoteName(s.kbHi)})`],
+    ['Files',       `${s.files.length} selected · ${noteCount} notes matched`],
+    ...(s.mode==='velocity'?[['Vel Layers',`${layerCount} · ${s.velPreset}`]]:[]),
+    ...(s.mode==='octave'||s.mode==='spread'?[['Coverage','Fills all gaps to next sample']]:[]),
+    ...(s.mode==='multitimbral'?[['Zones',`${s.zones.length} defined`]]:[]),
+    ['Theme',       s.themeName],
+    ['Labels',      s.textColor==='#000000'?'Black':'White'],
+    ['KB Palette',  s.kbPalette],
+    ['Looping',     s.loopEnabled?'Enabled':'Disabled'],
+  ];
+  el.appendChild(card('Summary', summaryGrid(rows)));
+
+  const log = logBox();
+  el.appendChild(log);
+
+  const genBtn = btn('⚡  Generate .dspreset','btn btn-generate', () => {
+    genBtn.disabled=true; genBtn.textContent='Generating…';
+    try {
+      const xml = buildSynthPresetXML({
+        presetName:     s.presetName,
+        mode:           s.mode,
+        noteToFile:     s.noteToFile,
+        noteToLayers:   s.noteToLayers,
+        zones:          s.zones,
+        velSplits:      s.velSplits,
+        theme:          s.theme,
+        textColor:      s.textColor,
+        kbPalette:      s.kbPalette,
+        kbSingleColour: s.kbSingleColour,
+        kbLo:           s.kbLo,
+        kbHi:           s.kbHi,
+        loopEnabled:    s.loopEnabled,
+      });
+      log.append(`✓ XML built — ${xml.length.toLocaleString()} chars`);
+      downloadText(xml, `${s.presetName}.dspreset`);
+      log.append(`✓ Downloaded: ${s.presetName}.dspreset`);
+      log.append('  Place image.png (812×375) alongside the .dspreset file.');
+      genBtn.textContent='✓ Done! Download again'; genBtn.disabled=false;
+    } catch(e) {
+      log.append(`✗ Error: ${e.message}`);
+      genBtn.textContent='Error — tap to retry'; genBtn.disabled=false;
+    }
+  });
+
+  el.appendChild(btnRow(btn('← Back','btn btn-secondary',()=>{synthStep=4;renderSynth();})));
+  el.appendChild(genBtn);
+}
+
+
+
+function switchTab(tab) {
+  document.getElementById('tab-preset').style.display  = tab==='preset'  ? '' : 'none';
+  document.getElementById('tab-synth').style.display   = tab==='synth'   ? '' : 'none';
+  document.getElementById('tab-renamer').style.display = tab==='renamer' ? '' : 'none';
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`.tab-btn.${tab}`).classList.add('active');
+}
+
+try {
+  renderPreset();
+  renderSynth();
+  renderRename();
+} catch(e) {
+  document.body.innerHTML += `<div style="position:fixed;top:0;left:0;right:0;background:#ff3333;color:#fff;padding:20px;font-family:monospace;font-size:14px;z-index:99999;white-space:pre-wrap;word-break:break-all;">
+JS ERROR — please screenshot and report:\n${e.message}\n${e.stack||''}
+  </div>`;
+}
+</script>
+</body>
+</html>
